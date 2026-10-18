@@ -4,6 +4,8 @@
 
 Built with Flutter for Android, iOS and the web. Data stays on the device: there is no account and no server.
 
+**Try it:** [bayarin-3q5.pages.dev](https://bayarin-3q5.pages.dev) (web version; scanning and notifications need the phone app).
+
 ## Features
 
 - **Due list.** Overdue bills, what is due in the next 7 days, and what is coming up, with a monthly paid/left total. One tap marks a bill paid, with Undo.
