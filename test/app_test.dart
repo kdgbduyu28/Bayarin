@@ -1,0 +1,92 @@
+import 'package:bayarin/app.dart';
+import 'package:bayarin/services/notifications.dart';
+import 'package:bayarin/state/sample_data.dart';
+import 'package:bayarin/state/store.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<ProviderContainer> pumpApp(WidgetTester tester, {Size size = const Size(400, 860)}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final prefs = await SharedPreferences.getInstance();
+  final container = ProviderContainer(overrides: [prefsProvider.overrideWithValue(prefs)]);
+  addTearDown(container.dispose);
+  await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const BayarinApp()));
+  await tester.pumpAndSettle();
+  return container;
+}
+
+void main() {
+  setUpAll(() async {
+    Notifications.enabled = false;
+    await initializeDateFormatting();
+  });
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    router.go('/');
+  });
+
+  testWidgets('empty state offers sample data, which fills the home screen', (tester) async {
+    final container = await pumpApp(tester);
+    expect(find.text('Never miss a bill again'), findsOneWidget);
+
+    await tester.tap(find.text('Try with sample data'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Bills this'), findsOneWidget);
+    expect(find.text('PLDT Fiber'), findsOneWidget);
+    expect(find.text('Overdue'), findsOneWidget);
+    expect(container.read(storeProvider).bills, hasLength(9));
+  });
+
+  testWidgets('marking a bill paid clears it from Overdue', (tester) async {
+    final container = await pumpApp(tester);
+    container.read(storeProvider.notifier).replaceAll(sampleData(container.read(todayProvider)));
+    await tester.pumpAndSettle();
+    expect(find.text('Overdue'), findsOneWidget);
+
+    final pldt = find.ancestor(of: find.text('PLDT Fiber'), matching: find.byType(Card)).first;
+    await tester.tap(find.descendant(of: pldt, matching: find.byIcon(Icons.check_circle_outline)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark paid').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Overdue'), findsNothing);
+    expect(find.text('PLDT Fiber paid'), findsOneWidget);
+  });
+
+  testWidgets('adding a bill from a preset', (tester) async {
+    final container = await pumpApp(tester);
+    container.read(storeProvider.notifier).replaceAll(sampleData(container.read(todayProvider)));
+    await tester.pumpAndSettle();
+
+    router.push('/bill/new');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ActionChip, 'Converge'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '1500');
+    await tester.scrollUntilVisible(find.widgetWithText(FilledButton, 'Save'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    final converge = container.read(storeProvider).bills.where((b) => b.name == 'Converge').toList();
+    expect(converge, hasLength(1));
+    expect(converge.single.amount, 1500);
+    expect(find.text('Never miss a bill again'), findsNothing);
+  });
+
+  testWidgets('Filipino and the wide layout', (tester) async {
+    final container = await pumpApp(tester, size: const Size(1200, 800));
+    container.read(storeProvider.notifier).replaceAll(sampleData(container.read(todayProvider)));
+    container.read(settingsProvider.notifier).update((s) => s.copyWith(filipino: true));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.text('Lampas na sa due'), findsOneWidget);
+    expect(find.text('Kasaysayan'), findsOneWidget);
+  });
+}

@@ -1,0 +1,72 @@
+# Bayarin
+
+**Bills and renewals for Filipino households.** Bayarin reminds you before your Meralco, water, internet, rent and credit card bills are due, reads a photo of a bill to record it, and warns you early when your passport, driver's license or car registration is about to expire.
+
+Built with Flutter for Android, iOS and the web. Data stays on the device: there is no account and no server.
+
+## Features
+
+- **Due list.** Overdue bills, what is due in the next 7 days, and what is coming up, with a monthly paid/left total. One tap marks a bill paid, with Undo.
+- **Bills that change every month.** Meralco, water and credit cards can have no fixed amount. Enter each bill when it arrives, scan it, or let Bayarin estimate from the average of your last three payments.
+- **Bill scanning.** Take a photo and Bayarin reads the total amount due, due date, kWh used, billing period and account number with on-device OCR (Google ML Kit). It is tuned for Meralco, with fallbacks for Maynilad, Manila Water, PLDT, Converge, Globe, SSS, PhilHealth, Pag-IBIG and the major credit cards. You review what it read before anything is saved, and the photo is kept with that cycle.
+- **Electricity estimate.** Turns kWh into pesos using Meralco's published typical bills, or any utility's DOE residential rate, both from [Presyo](https://presyo.pages.dev).
+- **Reminders.** Local notifications on Android and iOS, scheduled on the phone so they fire with the app closed. Browsers cannot do this, so the web app exports an `.ics` calendar file with recurring events and alerts instead.
+- **Renewals.** Passport, license, LTO registration, PRC, NBI, insurance and business permits. For cars and motorcycles it works out the deadline from the plate's last two digits (LTO's renewal schedule). "I renewed it" moves the expiry forward by the document's usual validity.
+- **Auto-debit.** Bills charged automatically are marked paid on their due date.
+- **History.** Monthly spending chart, breakdown by category, and a per-bill chart with kWh.
+- **The rest.** English and Filipino, light and dark themes, phone and desktop layouts, JSON backup and restore, and sample data for trying it out.
+
+## Stack
+
+| | |
+|---|---|
+| UI | Flutter 3.35, Material 3 |
+| State | Riverpod 3 (`Notifier`, no code generation) |
+| Routing | go_router (`StatefulShellRoute` for the tabs) |
+| Storage | shared_preferences (JSON) |
+| OCR | google_mlkit_text_recognition, on device |
+| Reminders | flutter_local_notifications, `.ics` export on the web |
+| Charts | fl_chart |
+
+## Code layout
+
+```
+lib/
+  models/models.dart      Bill, Statement (one cycle's actual bill), Payment, Renewal
+  logic/                  Pure Dart, unit tested
+    schedule.dart         Due dates, overdue cycles, month totals, auto-debit
+    bill_parser.dart      Reads amounts, dates, kWh and account numbers out of OCR text
+    ics.dart              iCalendar export (RRULE, VALARM, line folding)
+    lto.dart              LTO plate-ending renewal schedule
+    power.dart            Meralco and DOE rate estimates
+  state/store.dart        Riverpod store, settings, English/Filipino strings
+  services/               Notifications, scanner, Presyo fetch, file save/pick
+  screens/                Home, bills, bill detail/form, renewals, history, scan, estimate, settings
+  ui/                     Shell (bottom bar or side rail), shared widgets, formatting
+```
+
+A bill's schedule is its first due date plus an interval in months. Payments and statements attach to a scheduled cycle, so a Meralco bill whose printed due date drifts a few days still lands on the right month.
+
+Scanning rebuilds rows from ML Kit's line boxes before parsing, because bills print labels and amounts in separate columns that OCR reads as separate blocks.
+
+## Running
+
+```bash
+flutter pub get
+flutter run                 # a connected phone or emulator
+flutter run -d chrome       # the web app (no scanning or notifications)
+flutter test                # logic and widget tests
+```
+
+Release builds for the web go to Cloudflare Pages:
+
+```bash
+./scripts/release.sh               # build and deploy
+./scripts/release.sh --no-deploy   # build only, into build/web
+```
+
+The app icon is drawn by `assets/icon/make_icon.py`; regenerate the platform icons with `dart run flutter_launcher_icons`.
+
+## Data sources
+
+Electricity rates come from Presyo's published JSON (`presyo.pages.dev/data/power/`), which parses Meralco's monthly residential bill tables and DOE's utility rate sheets. Estimates are approximate: arrears, taxes and adjustments change the real bill.

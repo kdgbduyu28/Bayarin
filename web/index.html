@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Bayarin reminds you before your Meralco, water, internet, rent and credit card bills are due, and tracks when your passport, license and car registration expire.">
+  <meta name="theme-color" content="#0F766E">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bayarin">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Bayarin · bills and renewals</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #f4fbf9; }
+    @media (prefers-color-scheme: dark) { html, body { background: #0e1513; } }
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+      font: 600 18px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #0F766E;
+      transition: opacity .25s ease;
+    }
+    #splash .mark {
+      width: 72px; height: 72px; border-radius: 20px; background: #0F766E; color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 42px; font-weight: 800;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse { 50% { transform: scale(.92); opacity: .8; } }
+  </style>
+</head>
+<body>
+  <div id="splash"><div class="mark">₱</div>Bayarin</div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (!s) return;
+      s.style.opacity = '0';
+      setTimeout(function () { s.remove(); }, 300);
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
