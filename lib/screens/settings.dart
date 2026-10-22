@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/models.dart';
 import '../services/calendar_export.dart';
@@ -11,6 +12,8 @@ import '../state/sample_data.dart';
 import '../state/store.dart';
 import '../ui/shell.dart';
 import '../ui/widgets.dart';
+
+const _contactEmail = 'timothyborja28@gmail.com';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -198,6 +201,19 @@ class SettingsScreen extends ConsumerWidget {
                         },
                 ),
               ]),
+            ),
+            SectionHeader(t('Contact', 'Makipag-ugnayan')),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.mail_outline),
+                title: Text(t('Contact me', 'Makipag-ugnayan sa akin')),
+                subtitle: const Text(_contactEmail),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final ok = await launchUrl(Uri(scheme: 'mailto', path: _contactEmail, query: 'subject=Bayarin')).catchError((_) => false);
+                  if (!ok && context.mounted) toast(context, t('Email me at $_contactEmail', 'Mag-email sa $_contactEmail'));
+                },
+              ),
             ),
             SectionHeader(t('About', 'Tungkol')),
             Card(
