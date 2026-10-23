@@ -8,12 +8,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// The sample household is built around "today", so pin it: on a day after the 22nd the
+/// credit card is overdue too and the Overdue section never clears.
+class _FixedToday extends TodayNotifier {
+  @override
+  DateTime build() => DateTime(2026, 10, 17);
+}
+
 Future<ProviderContainer> pumpApp(WidgetTester tester, {Size size = const Size(400, 860)}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final prefs = await SharedPreferences.getInstance();
-  final container = ProviderContainer(overrides: [prefsProvider.overrideWithValue(prefs)]);
+  final container = ProviderContainer(overrides: [prefsProvider.overrideWithValue(prefs), todayProvider.overrideWith(_FixedToday.new)]);
   addTearDown(container.dispose);
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const BayarinApp()));
   await tester.pumpAndSettle();
