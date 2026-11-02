@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../logic/reminders.dart';
 import '../logic/schedule.dart';
 import '../state/store.dart';
 
@@ -55,44 +56,7 @@ class Notifications {
   static Future<void> reschedule(Ledger ledger, Settings settings) async {
     if (!supported) return;
     await init();
-    final t = Tr(settings.filipino);
-    final now = DateTime.now();
-    final items = <(DateTime, String, String)>[];
-
-    DateTime at(DateTime day) => DateTime(day.year, day.month, day.day, settings.reminderHour);
-
-    for (final b in ledger.activeBills) {
-      final open = ledger.openCycles().where((c) => c.bill.id == b.id).toList();
-      // Only the upcoming cycle; overdue ones already show on the home screen.
-      final next = open.where((c) => !c.due.isBefore(ledger.today)).firstOrNull;
-      if (next == null) continue;
-      final amount = next.amount == null ? '' : ' (₱${next.amount!.toStringAsFixed(2)})';
-      final verb = b.autoDebit ? t('will be auto-debited', 'ay ide-debit') : t('is due', 'ay due na');
-      if (b.remindDaysBefore > 0) {
-        items.add((
-          at(next.due.subtract(Duration(days: b.remindDaysBefore))),
-          b.name,
-          t('$verb in ${b.remindDaysBefore} days$amount', '$verb sa loob ng ${b.remindDaysBefore} araw$amount'),
-        ));
-      }
-      items.add((at(next.due), b.name, t('$verb today$amount', '$verb ngayon$amount')));
-    }
-
-    for (final r in ledger.data.renewals) {
-      for (final days in {r.remindDaysBefore, 30, 7, 0}) {
-        if (days > r.remindDaysBefore) continue;
-        final when = at(r.expiresOn.subtract(Duration(days: days)));
-        items.add((
-          when,
-          r.name,
-          days == 0
-              ? t('Expires today. Renew it now.', 'Mag-e-expire ngayon. I-renew na.')
-              : t('Expires in $days days. Time to renew.', 'Mag-e-expire sa $days araw. Oras nang mag-renew.'),
-        ));
-      }
-    }
-
-    final upcoming = items.where((i) => i.$1.isAfter(now)).toList()..sort((a, b) => a.$1.compareTo(b.$1));
+    final upcoming = reminderPlan(ledger, hour: settings.reminderHour, filipino: settings.filipino, now: DateTime.now());
     await _plugin.cancelAll();
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -105,14 +69,14 @@ class Notifications {
       iOS: DarwinNotificationDetails(),
     );
     for (var i = 0; i < upcoming.length && i < _max; i++) {
-      final (time, title, body) = upcoming[i];
+      final r = upcoming[i];
       await _plugin.zonedSchedule(
         id: i,
-        scheduledDate: tz.TZDateTime.from(time, tz.local),
+        scheduledDate: tz.TZDateTime.from(r.at, tz.local),
         notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        title: title,
-        body: body,
+        title: r.title,
+        body: r.body,
       );
     }
   }
