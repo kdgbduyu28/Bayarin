@@ -86,6 +86,22 @@ void main() {
     expect(find.text('Never miss a bill again'), findsNothing);
   });
 
+  testWidgets('a monthly budget shows on the home card and turns into a warning when over', (tester) async {
+    final container = await pumpApp(tester);
+    container.read(storeProvider.notifier).replaceAll(sampleData(container.read(todayProvider)));
+    container.read(settingsProvider.notifier).update((s) => s.copyWith(monthlyBudget: () => 100000));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('under your ₱100,000 budget'), findsOneWidget);
+
+    container.read(settingsProvider.notifier).update((s) => s.copyWith(monthlyBudget: () => 1000));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('over your ₱1,000 budget'), findsOneWidget);
+
+    container.read(settingsProvider.notifier).update((s) => s.copyWith(monthlyBudget: () => null));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('budget'), findsNothing);
+  });
+
   testWidgets('Filipino and the wide layout', (tester) async {
     final container = await pumpApp(tester, size: const Size(1200, 800));
     container.read(storeProvider.notifier).replaceAll(sampleData(container.read(todayProvider)));

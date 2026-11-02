@@ -132,6 +132,7 @@ class Settings {
     this.reminderHour = 9,
     this.defaultRemindDays = 3,
     this.askedNotifications = false,
+    this.monthlyBudget,
   });
 
   final ThemeMode theme;
@@ -142,13 +143,24 @@ class Settings {
   final int defaultRemindDays;
   final bool askedNotifications;
 
-  Settings copyWith({ThemeMode? theme, bool? filipino, int? reminderHour, int? defaultRemindDays, bool? askedNotifications}) =>
+  /// Monthly limit for bills, or null for none.
+  final double? monthlyBudget;
+
+  Settings copyWith({
+    ThemeMode? theme,
+    bool? filipino,
+    int? reminderHour,
+    int? defaultRemindDays,
+    bool? askedNotifications,
+    double? Function()? monthlyBudget,
+  }) =>
       Settings(
         theme: theme ?? this.theme,
         filipino: filipino ?? this.filipino,
         reminderHour: reminderHour ?? this.reminderHour,
         defaultRemindDays: defaultRemindDays ?? this.defaultRemindDays,
         askedNotifications: askedNotifications ?? this.askedNotifications,
+        monthlyBudget: monthlyBudget != null ? monthlyBudget() : this.monthlyBudget,
       );
 
   Map<String, dynamic> toJson() => {
@@ -157,6 +169,7 @@ class Settings {
         'reminderHour': reminderHour,
         'defaultRemindDays': defaultRemindDays,
         'askedNotifications': askedNotifications,
+        'monthlyBudget': monthlyBudget,
       };
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -165,6 +178,7 @@ class Settings {
         reminderHour: (j['reminderHour'] as num?)?.toInt() ?? 9,
         defaultRemindDays: (j['defaultRemindDays'] as num?)?.toInt() ?? 3,
         askedNotifications: j['askedNotifications'] as bool? ?? false,
+        monthlyBudget: (j['monthlyBudget'] as num?)?.toDouble(),
       );
 }
 

@@ -214,9 +214,25 @@ class _MonthlyChart extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(trProvider);
     final scheme = Theme.of(context).colorScheme;
-    final maxY = totals.fold<double>(0, (m, e) => e.total > m ? e.total : m) * 1.15;
+    final budget = ref.watch(settingsProvider.select((s) => s.monthlyBudget));
+    final maxY = totals.fold<double>(budget ?? 0, (m, e) => e.total > m ? e.total : m) * 1.15;
     return BarChart(BarChartData(
       maxY: maxY == 0 ? 1 : maxY,
+      extraLinesData: ExtraLinesData(horizontalLines: [
+        if (budget != null)
+          HorizontalLine(
+            y: budget,
+            color: scheme.error.withValues(alpha: 0.7),
+            strokeWidth: 1.5,
+            dashArray: [6, 4],
+            label: HorizontalLineLabel(
+              show: true,
+              alignment: Alignment.topRight,
+              style: TextStyle(fontSize: 10, color: scheme.error, fontWeight: FontWeight.w600),
+              labelResolver: (_) => t('Budget', 'Budget'),
+            ),
+          ),
+      ]),
       gridData: FlGridData(drawVerticalLine: false, getDrawingHorizontalLine: (_) => FlLine(color: scheme.outlineVariant, strokeWidth: 0.5)),
       borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
@@ -260,7 +276,8 @@ class _MonthlyChart extends ConsumerWidget {
             BarChartRodData(
               toY: totals[i].total,
               width: totals.length > 6 ? 14 : 24,
-              color: i == selected ? scheme.primary : scheme.primary.withValues(alpha: 0.35),
+              color: (budget != null && totals[i].total > budget ? scheme.error : scheme.primary)
+                  .withValues(alpha: i == selected ? 1 : 0.35),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
             ),
           ]),

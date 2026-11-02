@@ -10,6 +10,7 @@ import '../services/files.dart';
 import '../services/notifications.dart';
 import '../state/sample_data.dart';
 import '../state/store.dart';
+import '../ui/format.dart';
 import '../ui/shell.dart';
 import '../ui/widgets.dart';
 
@@ -64,6 +65,21 @@ class SettingsScreen extends ConsumerWidget {
                     onSelectionChanged: (v) => update((x) => x.copyWith(filipino: v.first)),
                   ),
                 ]),
+              ),
+            ),
+            SectionHeader(t('Budget', 'Budget')),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.savings_outlined),
+                title: Text(t('Monthly budget for bills', 'Budget kada buwan sa bills')),
+                subtitle: Text(s.monthlyBudget == null
+                    ? t('Not set. The home screen warns you when a month goes over.', 'Wala pa. Babalaan ka sa home kapag lumampas ang buwan.')
+                    : t('Home and History show when a month goes over', 'Makikita sa Home at Kasaysayan kapag lumampas ang buwan')),
+                trailing: Text(s.monthlyBudget == null ? t('Set', 'Itakda') : pesoShort(s.monthlyBudget!), style: theme.textTheme.titleSmall),
+                onTap: () async {
+                  final v = await _askBudget(context, t, s.monthlyBudget);
+                  if (v != null) update((x) => x.copyWith(monthlyBudget: () => v.$1));
+                },
               ),
             ),
             SectionHeader(t('Reminders', 'Mga paalala')),
@@ -243,4 +259,34 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Asks for a monthly budget. Returns (null) to clear it, null when cancelled.
+Future<(double?,)?> _askBudget(BuildContext context, Tr t, double? current) {
+  final controller = TextEditingController(text: current?.round().toString() ?? '');
+  return showDialog<(double?,)>(
+    context: context,
+    builder: (c) {
+      void save() {
+        final v = double.tryParse(controller.text.replaceAll(',', '').trim());
+        Navigator.pop(c, (v == null || v <= 0 ? null : v,));
+      }
+
+      return AlertDialog(
+        title: Text(t('Monthly budget', 'Budget kada buwan')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(prefixText: '₱ ', labelText: t('Amount', 'Halaga')),
+          onSubmitted: (_) => save(),
+        ),
+        actions: [
+          if (current != null) TextButton(onPressed: () => Navigator.pop(c, (null,)), child: Text(t('Remove', 'Alisin'))),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(MaterialLocalizations.of(c).cancelButtonLabel)),
+          FilledButton(onPressed: save, child: Text(t('Save', 'I-save'))),
+        ],
+      );
+    },
+  );
 }

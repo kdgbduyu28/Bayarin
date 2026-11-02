@@ -135,6 +135,8 @@ class _MonthCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final progress = summary.total == 0 ? 0.0 : summary.paid / summary.total;
+    final budget = ref.watch(settingsProvider.select((s) => s.monthlyBudget));
+    final over = budget == null ? 0.0 : summary.total - budget;
     return Card(
       color: scheme.primaryContainer,
       child: Padding(
@@ -166,6 +168,18 @@ class _MonthCard extends ConsumerWidget {
             Text('${t('Left', 'Natitira')} ${pesoShort(summary.unpaid)}',
                 style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onPrimaryContainer)),
           ]),
+          if (budget != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              over > 0
+                  ? t('${pesoShort(over)} over your ${pesoShort(budget)} budget', '${pesoShort(over)} lampas sa budget na ${pesoShort(budget)}')
+                  : t('${pesoShort(-over)} under your ${pesoShort(budget)} budget', '${pesoShort(-over)} pa bago maabot ang budget na ${pesoShort(budget)}'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: over > 0 ? scheme.error : scheme.onPrimaryContainer.withValues(alpha: 0.8),
+                fontWeight: over > 0 ? FontWeight.w700 : null,
+              ),
+            ),
+          ],
           if (summary.unknownCount > 0) ...[
             const SizedBox(height: 6),
             Text(
