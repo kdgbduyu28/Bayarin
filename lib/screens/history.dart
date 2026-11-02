@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../logic/insights.dart';
 import '../logic/schedule.dart';
 import '../models/models.dart';
 import '../state/store.dart';
@@ -43,6 +44,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final past = totals.sublist(0, totals.length - 1).where((m) => m.total > 0).toList();
     final withData = past.isEmpty ? totals.where((m) => m.total > 0).toList() : past;
     final average = withData.isEmpty ? 0.0 : withData.fold<double>(0, (s, m) => s + m.total) / withData.length;
+    final changes = billChanges(ledger, month.year, month.month);
 
     return Scaffold(
       appBar: AppBar(title: Text(t('History', 'Kasaysayan'))),
@@ -85,6 +87,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       child: SizedBox(height: 200, child: _MonthlyChart(totals: totals, selected: sel, onSelect: (i) => setState(() => _selected = i))),
                     ),
                   ),
+                  if (changes.isNotEmpty) ...[
+                    SectionHeader(t('What changed', 'Ano ang nagbago')),
+                    Card(
+                      child: Column(children: [
+                        for (final c in changes) _ChangeRow(change: c),
+                      ]),
+                    ),
+                  ],
                   SectionHeader(
                     '${monthName(month, t)} · ${peso(monthTotal)}',
                     color: theme.colorScheme.onSurface,
@@ -152,6 +162,44 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// "₱4,210, 23% above your usual ₱3,420", with kWh for electricity.
+class _ChangeRow extends ConsumerWidget {
+  const _ChangeRow({required this.change});
+  final BillChange change;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(trProvider);
+    final theme = Theme.of(context);
+    final c = change;
+    final up = c.ratio > 0;
+    final pct = '${(c.ratio.abs() * 100).round()}%';
+    final kwhPct = c.kwhRatio == null ? null : '${(c.kwhRatio!.abs() * 100).round()}%';
+    final color = up ? theme.colorScheme.error : theme.colorScheme.primary;
+    return ListTile(
+      leading: CategoryAvatar(icon: c.bill.category.icon, color: c.bill.category.color, size: 36),
+      title: Text(c.bill.name),
+      subtitle: Text([
+        up
+            ? t('${peso(c.amount)}, $pct above your usual ${pesoShort(c.usual)}',
+                '${peso(c.amount)}, $pct na mas mataas sa karaniwang ${pesoShort(c.usual)}')
+            : t('${peso(c.amount)}, $pct below your usual ${pesoShort(c.usual)}',
+                '${peso(c.amount)}, $pct na mas mababa sa karaniwang ${pesoShort(c.usual)}'),
+        if (kwhPct != null)
+          c.kwhRatio! > 0
+              ? t('${c.kwh} kWh, $kwhPct more power used', '${c.kwh} kWh, $kwhPct na mas maraming kuryente')
+              : t('${c.kwh} kWh, $kwhPct less power used', '${c.kwh} kWh, $kwhPct na mas kaunting kuryente'),
+      ].join('\n')),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(up ? Icons.trending_up : Icons.trending_down, color: color, size: 20),
+        const SizedBox(width: 4),
+        Text('${up ? '+' : '−'}$pct', style: theme.textTheme.titleSmall?.copyWith(color: color, fontWeight: FontWeight.w700)),
+      ]),
+      onTap: () => context.push('/bill/${c.bill.id}'),
     );
   }
 }
