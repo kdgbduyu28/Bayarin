@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../logic/csv.dart';
 import '../models/models.dart';
 import '../services/calendar_export.dart';
 import '../services/files.dart';
@@ -150,6 +151,18 @@ class SettingsScreen extends ConsumerWidget {
                       content: const JsonEncoder.withIndent(' ').convert(data.toJson()),
                     );
                   },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.table_chart_outlined),
+                  title: Text(t('Export payments (CSV)', 'I-export ang mga bayad (CSV)')),
+                  subtitle: Text(t('Opens in Google Sheets or Excel', 'Mabubuksan sa Google Sheets o Excel')),
+                  onTap: data.payments.isEmpty
+                      ? null
+                      : () => saveFile(
+                            name: 'bayarin-payments-${DateTime.now().toIso8601String().substring(0, 10)}.csv',
+                            mime: 'text/csv',
+                            content: paymentsCsv(data),
+                          ),
                 ),
                 ListTile(
                   leading: const Icon(Icons.upload),
