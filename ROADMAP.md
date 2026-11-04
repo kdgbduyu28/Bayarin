@@ -10,10 +10,10 @@ as well as the phone.
 ## Done
 
 1. **Bill insights.** On History, call out what changed: a bill that came in well above its usual
-   amount ("Meralco ₱4,210, 23% above your usual ₱3,420"), electricity kWh up or down against the
-   last few months, and the month's total against the monthly average.
-2. **Monthly budget.** Set a monthly limit for bills in Settings. The home card shows how much of it
-   this month's bills use and turns red when they go over; the History chart draws the budget line.
+   amount ("Meralco ₱4,210, 23% above your usual ₱3,420") or well below it, with electricity kWh
+   against the last few months.
+2. **Monthly budget.** Set a monthly limit for bills in Settings. The home card says how far under or
+   over this month's bills are, in red when over; the History chart draws the budget line.
 3. **CSV export.** Download every payment as a spreadsheet (date, bill, category, amount, kWh, note)
    from Settings, for people who track spending in Sheets or Excel.
 4. **Reminders polish.** A "still unpaid" reminder the day after a bill's due date (skipped for
