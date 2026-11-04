@@ -12,11 +12,13 @@ Built with Flutter for Android, iOS and the web. Data stays on the device: there
 - **Bills that change every month.** Meralco, water and credit cards can have no fixed amount. Enter each bill when it arrives, scan it, or let Bayarin estimate from the average of your last three payments.
 - **Bill scanning.** Take a photo and Bayarin reads the total amount due, due date, kWh used, billing period and account number with on-device OCR (Google ML Kit). It is tuned for Meralco, with fallbacks for Maynilad, Manila Water, PLDT, Converge, Globe, SSS, PhilHealth, Pag-IBIG and the major credit cards. You review what it read before anything is saved, and the photo is kept with that cycle.
 - **Electricity estimate.** Turns kWh into pesos using Meralco's published typical bills, or any utility's DOE residential rate, both from [Presyo](https://presyo.pages.dev).
-- **Reminders.** Local notifications on Android and iOS, scheduled on the phone so they fire with the app closed. Browsers cannot do this, so the web app exports an `.ics` calendar file with recurring events and alerts instead.
+- **Reminders.** Local notifications on Android and iOS, scheduled on the phone so they fire with the app closed: a few days before, on the due date, and a "still unpaid?" nudge the day after. Browsers cannot do this, so the web app exports an `.ics` calendar file with recurring events and alerts instead.
 - **Renewals.** Passport, license, LTO registration, PRC, NBI, insurance and business permits. For cars and motorcycles it works out the deadline from the plate's last two digits (LTO's renewal schedule). "I renewed it" moves the expiry forward by the document's usual validity.
 - **Auto-debit.** Bills charged automatically are marked paid on their due date.
-- **History.** Monthly spending chart, breakdown by category, and a per-bill chart with kWh.
-- **The rest.** English and Filipino, light and dark themes, phone and desktop layouts, JSON backup and restore, and sample data for trying it out.
+- **History.** Monthly spending chart, breakdown by category, and a per-bill chart with kWh. A "What changed" card calls out bills well above or below their usual amount.
+- **Budget.** An optional monthly limit: the home card says how far under or over the month is, and the History chart draws the line.
+- **Backup and export.** JSON backup and restore, a reminder to back up when the last one is over a month old, and every payment as CSV for Sheets or Excel.
+- **The rest.** English and Filipino, light and dark themes, phone and desktop layouts, and sample data for trying it out.
 
 ## Stack
 
@@ -39,6 +41,9 @@ lib/
     schedule.dart         Due dates, overdue cycles, month totals, auto-debit
     bill_parser.dart      Reads amounts, dates, kWh and account numbers out of OCR text
     ics.dart              iCalendar export (RRULE, VALARM, line folding)
+    reminders.dart        Which notifications to schedule, and when
+    insights.dart         Bills that came in well off their usual amount
+    csv.dart, backup.dart Payments CSV export, when to suggest a backup
     lto.dart              LTO plate-ending renewal schedule
     power.dart            Meralco and DOE rate estimates
   state/store.dart        Riverpod store, settings, English/Filipino strings

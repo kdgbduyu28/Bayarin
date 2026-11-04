@@ -4,10 +4,10 @@ What Bayarin does today is in the [README](README.md): the due list, varying bil
 estimates, bill scanning, electricity estimates, reminders (notifications on phones, `.ics` on the
 web), renewals, auto-debit, history charts, English and Filipino, and JSON backup.
 
-These are the next features, in the order they are being built. Each one is pure Dart logic with
-unit tests where it can be, and works on the web app as well as the phone.
+Each feature keeps its logic in pure Dart with unit tests where it can, and works on the web app
+as well as the phone.
 
-## Now
+## Done
 
 1. **Bill insights.** On History, call out what changed: a bill that came in well above its usual
    amount ("Meralco ₱4,210, 23% above your usual ₱3,420"), electricity kWh up or down against the
