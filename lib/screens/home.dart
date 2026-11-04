@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../logic/backup.dart';
 import '../logic/schedule.dart';
+import '../services/backup.dart';
 import '../services/calendar_export.dart';
 import '../services/notifications.dart';
 import '../state/sample_data.dart';
@@ -90,6 +92,7 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   _MonthCard(summary: ledger.month(today.year, today.month), month: today),
                   const _CalendarTip(),
+                  const _BackupNudge(),
                   if (overdue.isNotEmpty) ...[
                     SectionHeader(t('Overdue', 'Lampas na sa due'), color: Theme.of(context).colorScheme.error),
                     for (final c in overdue) Padding(padding: const EdgeInsets.only(bottom: 8), child: CycleTile(cycle: c)),
@@ -246,6 +249,63 @@ class _CalendarTipState extends ConsumerState<_CalendarTip> {
                 onPressed: () => exportCalendar(ref),
               ),
             ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Data lives only on this device, so ask for a backup now and then.
+class _BackupNudge extends ConsumerWidget {
+  const _BackupNudge();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider);
+    final data = ref.watch(storeProvider);
+    final today = ref.watch(todayProvider);
+    if (!backupDue(data, today, lastBackup: s.lastBackup, snoozedUntil: s.backupSnoozedUntil)) return const SizedBox.shrink();
+    final t = ref.watch(trProvider);
+    final theme = Theme.of(context);
+    final on = theme.colorScheme.onTertiaryContainer;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Card(
+        color: theme.colorScheme.tertiaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(Icons.cloud_off_outlined, color: on),
+              const SizedBox(width: 10),
+              Expanded(child: Text(t('Back up your bills', 'I-backup ang mga bill mo'), style: theme.textTheme.titleSmall?.copyWith(color: on))),
+            ]),
+            const SizedBox(height: 4),
+            Text(
+              s.lastBackup == null
+                  ? t("Everything is saved only on this device. A backup file lets you restore it if you lose or switch phones.",
+                      'Nasa device na ito lang ang lahat. Sa backup file, maibabalik mo ito kapag nawala o nagpalit ng phone.')
+                  : t('Your last backup was ${shortDate(s.lastBackup!, t, today: today)}. Save a fresh one so recent payments are not lost.',
+                      'Ang huling backup mo ay ${shortDate(s.lastBackup!, t, today: today)}. Gumawa ng bago para hindi mawala ang mga huling bayad.'),
+              style: theme.textTheme.bodySmall?.copyWith(color: on),
+            ),
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              TextButton(
+                onPressed: () => ref
+                    .read(settingsProvider.notifier)
+                    .update((x) => x.copyWith(backupSnoozedUntil: () => today.add(const Duration(days: 30)))),
+                child: Text(t('Later', 'Mamaya na')),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.download),
+                label: Text(t('Back up now', 'I-backup ngayon')),
+                onPressed: () async {
+                  await backUp(ref);
+                  if (context.mounted) toast(context, t('Backup saved', 'Na-save ang backup'));
+                },
+              ),
+            ]),
           ]),
         ),
       ),

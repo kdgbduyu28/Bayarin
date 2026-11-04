@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../logic/backup.dart';
 import '../logic/csv.dart';
 import '../models/models.dart';
+import '../services/backup.dart';
 import '../services/calendar_export.dart';
 import '../services/files.dart';
 import '../services/notifications.dart';
@@ -28,6 +30,7 @@ class SettingsScreen extends ConsumerWidget {
     final update = ref.read(settingsProvider.notifier).update;
     final store = ref.read(storeProvider.notifier);
     final theme = Theme.of(context);
+    final today = ref.watch(todayProvider);
 
     String hourLabel(int h) => TimeOfDay(hour: h, minute: 0).format(context);
 
@@ -141,16 +144,17 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.download),
                   title: Text(t('Back up', 'I-backup')),
-                  subtitle: Text(t('${data.bills.length} bills, ${data.payments.length} payments, ${data.renewals.length} renewals',
-                      '${data.bills.length} bill, ${data.payments.length} bayad, ${data.renewals.length} renewal')),
-                  onTap: () {
-                    final stamp = DateTime.now().toIso8601String().substring(0, 10);
-                    saveFile(
-                      name: 'bayarin-backup-$stamp.json',
-                      mime: 'application/json',
-                      content: const JsonEncoder.withIndent(' ').convert(data.toJson()),
-                    );
-                  },
+                  subtitle: Text([
+                    t('${data.bills.length} bills, ${data.payments.length} payments, ${data.renewals.length} renewals',
+                        '${data.bills.length} bill, ${data.payments.length} bayad, ${data.renewals.length} renewal'),
+                    s.lastBackup == null
+                        ? t('Never backed up', 'Hindi pa naba-backup')
+                        : t('Last backup ${shortDate(s.lastBackup!, t, today: today)}', 'Huling backup: ${shortDate(s.lastBackup!, t, today: today)}'),
+                  ].join('\n')),
+                  trailing: backupDue(data, today, lastBackup: s.lastBackup)
+                      ? Icon(Icons.warning_amber_rounded, color: theme.colorScheme.error)
+                      : null,
+                  onTap: () => backUp(ref),
                 ),
                 ListTile(
                   leading: const Icon(Icons.table_chart_outlined),

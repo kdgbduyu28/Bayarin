@@ -133,6 +133,8 @@ class Settings {
     this.defaultRemindDays = 3,
     this.askedNotifications = false,
     this.monthlyBudget,
+    this.lastBackup,
+    this.backupSnoozedUntil,
   });
 
   final ThemeMode theme;
@@ -146,6 +148,11 @@ class Settings {
   /// Monthly limit for bills, or null for none.
   final double? monthlyBudget;
 
+  final DateTime? lastBackup;
+
+  /// "Later" on the backup nudge hides it until this date.
+  final DateTime? backupSnoozedUntil;
+
   Settings copyWith({
     ThemeMode? theme,
     bool? filipino,
@@ -153,6 +160,8 @@ class Settings {
     int? defaultRemindDays,
     bool? askedNotifications,
     double? Function()? monthlyBudget,
+    DateTime? Function()? lastBackup,
+    DateTime? Function()? backupSnoozedUntil,
   }) =>
       Settings(
         theme: theme ?? this.theme,
@@ -161,6 +170,8 @@ class Settings {
         defaultRemindDays: defaultRemindDays ?? this.defaultRemindDays,
         askedNotifications: askedNotifications ?? this.askedNotifications,
         monthlyBudget: monthlyBudget != null ? monthlyBudget() : this.monthlyBudget,
+        lastBackup: lastBackup != null ? lastBackup() : this.lastBackup,
+        backupSnoozedUntil: backupSnoozedUntil != null ? backupSnoozedUntil() : this.backupSnoozedUntil,
       );
 
   Map<String, dynamic> toJson() => {
@@ -170,6 +181,8 @@ class Settings {
         'defaultRemindDays': defaultRemindDays,
         'askedNotifications': askedNotifications,
         'monthlyBudget': monthlyBudget,
+        'lastBackup': lastBackup == null ? null : isoDate(lastBackup!),
+        'backupSnoozedUntil': backupSnoozedUntil == null ? null : isoDate(backupSnoozedUntil!),
       };
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -179,6 +192,8 @@ class Settings {
         defaultRemindDays: (j['defaultRemindDays'] as num?)?.toInt() ?? 3,
         askedNotifications: j['askedNotifications'] as bool? ?? false,
         monthlyBudget: (j['monthlyBudget'] as num?)?.toDouble(),
+        lastBackup: j['lastBackup'] == null ? null : parseIsoDate(j['lastBackup'] as String),
+        backupSnoozedUntil: j['backupSnoozedUntil'] == null ? null : parseIsoDate(j['backupSnoozedUntil'] as String),
       );
 }
 
