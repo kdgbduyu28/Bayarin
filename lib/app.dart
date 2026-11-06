@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'screens/bill_detail.dart';
 import 'screens/bill_form.dart';
+import 'screens/calendar.dart';
 import 'screens/bills.dart';
 import 'screens/estimate.dart';
 import 'screens/history.dart';
@@ -56,6 +57,7 @@ final router = GoRouter(
       builder: (_, s) => RenewalFormScreen(id: s.pathParameters['id']),
     ),
     GoRoute(path: '/settings', parentNavigatorKey: _rootKey, builder: (_, _) => const SettingsScreen()),
+    GoRoute(path: '/calendar', parentNavigatorKey: _rootKey, builder: (_, _) => const CalendarScreen()),
     GoRoute(
       path: '/scan',
       parentNavigatorKey: _rootKey,

@@ -35,7 +35,13 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
         .fold<double>(0, (s, b) => s + b.amount! / b.everyMonths);
 
     return Scaffold(
-      appBar: AppBar(title: Text(t('Bills', 'Mga bill'))),
+      appBar: AppBar(title: Text(t('Bills', 'Mga bill')), actions: [
+        IconButton(
+          tooltip: t('Calendar', 'Kalendaryo'),
+          icon: const Icon(Icons.calendar_month_outlined),
+          onPressed: () => context.push('/calendar'),
+        ),
+      ]),
       floatingActionButton: FloatingActionButton(
         tooltip: t('Add', 'Dagdag'),
         onPressed: () => showAddMenu(context, ref),
