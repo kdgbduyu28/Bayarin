@@ -21,11 +21,21 @@ as well as the phone.
 5. **Backup nudge.** Data lives only on the device, so remind people to back up when the last
    backup is over a month old, on the home screen and in Settings.
 
+## Now
+
+6. **Paid with.** Record how a bill was paid (GCash, Maya, bank transfer, card, over the counter,
+   cash) on the pay sheet, remembered per bill. History breaks the month down by method, and the
+   CSV gets a column for it.
+7. **Calendar view.** A month grid on the Bills tab with each day's bills and renewals, colored
+   paid, due or late. Tap a day to see what is on it.
+8. **Year in review.** On History, a year's total, the biggest bills, and the change from the year
+   before, per bill and overall.
+9. **Find a bill.** Search the Bills tab by name or account number, and filter by category.
+
 ## Later
 
 - **Android home-screen widget** with what is due this week. Needs native widget code and testing
   on a real phone.
 - **Scanner flows.** Scan several bills in a row, crop before reading, and tuning from real photos.
   The ML Kit scanner has not been tried on a phone yet, so this waits for that.
-- **Calendar view.** A month grid with due dates and renewals.
 - **Notification actions.** "Mark paid" straight from a reminder, and tapping one opens the bill.
