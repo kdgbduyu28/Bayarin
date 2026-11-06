@@ -84,4 +84,28 @@ void main() {
       (method: null, auto: true, total: 549.0),
     ]);
   });
+
+  test('yearReview totals a year per bill against the year before', () {
+    final rent = Bill(id: 'r', name: 'Rent', category: BillCategory.rent, firstDue: DateTime(2025, 1, 5), amount: 12000);
+    Payment p(String bill, int y, int m, double a, {bool skipped = false}) =>
+        Payment(id: '$bill$y$m', billId: bill, cycle: DateTime(y, m, 5), paidOn: DateTime(y, m, 5), amount: a, skipped: skipped);
+    final data = AppData(bills: [meralco, rent], payments: [
+      p('r', 2025, 11, 10000),
+      p('r', 2025, 12, 10000),
+      p('r', 2026, 1, 12000),
+      p('r', 2026, 2, 12000),
+      p('m', 2026, 1, 3000),
+      p('m', 2026, 2, 0, skipped: true),
+      p('gone', 2026, 3, 500),
+    ]);
+    final y = yearReview(data, 2026);
+    expect(y.total, 27500);
+    expect(y.previous, 20000);
+    expect(y.change, closeTo(0.375, 0.0001));
+    expect(y.months, 3);
+    expect(y.lines.map((l) => (l.bill?.name, l.total)), [('Rent', 24000.0), ('Meralco', 3000.0), (null, 500.0)]);
+    expect(y.lines.first.change, closeTo(0.2, 0.0001));
+    expect(y.lines[1].previous, isNull);
+    expect(yearReview(data, 2025).previous, isNull);
+  });
 }

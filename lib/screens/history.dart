@@ -48,7 +48,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final methods = paidWith(paid);
 
     return Scaffold(
-      appBar: AppBar(title: Text(t('History', 'Kasaysayan'))),
+      appBar: AppBar(title: Text(t('History', 'Kasaysayan')), actions: [
+        if (ledger.data.payments.isNotEmpty)
+          IconButton(
+            tooltip: t('Year in review', 'Buod ng taon'),
+            icon: const Icon(Icons.auto_graph),
+            onPressed: () => context.push('/year'),
+          ),
+      ]),
       body: ledger.data.payments.isEmpty
           ? Centered(
               child: EmptyState(

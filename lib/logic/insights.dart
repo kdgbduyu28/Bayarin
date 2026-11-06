@@ -74,3 +74,62 @@ List<({PayMethod? method, bool auto, double total})> paidWith(Iterable<Payment> 
   return [for (final e in totals.entries) (method: e.key.$1, auto: e.key.$2, total: e.value)]
     ..sort((a, b) => b.total.compareTo(a.total));
 }
+
+/// One bill's spending over a year, next to the year before.
+class YearLine {
+  const YearLine({required this.billId, required this.bill, required this.total, required this.previous});
+  final String billId;
+
+  /// Null when the bill has since been deleted.
+  final Bill? bill;
+  final double total;
+
+  /// Last year's total, or null when nothing was paid then.
+  final double? previous;
+
+  double? get change => previous == null ? null : total / previous! - 1;
+}
+
+class YearReview {
+  const YearReview({required this.year, required this.total, required this.previous, required this.lines, required this.months});
+  final int year;
+  final double total;
+  final double? previous;
+
+  /// Biggest first.
+  final List<YearLine> lines;
+
+  /// Months of [year] with any payment.
+  final int months;
+
+  double? get change => previous == null ? null : total / previous! - 1;
+  double get monthlyAverage => months == 0 ? 0 : total / months;
+}
+
+/// Totals for [year] by payment cycle, per bill and overall, against the year
+/// before.
+YearReview yearReview(AppData data, int year) {
+  final now = <String, double>{};
+  final before = <String, double>{};
+  final months = <int>{};
+  for (final p in data.payments) {
+    if (p.skipped || p.amount <= 0) continue;
+    if (p.cycle.year == year) {
+      now[p.billId] = (now[p.billId] ?? 0) + p.amount;
+      months.add(p.cycle.month);
+    } else if (p.cycle.year == year - 1) {
+      before[p.billId] = (before[p.billId] ?? 0) + p.amount;
+    }
+  }
+  final lines = [
+    for (final e in now.entries) YearLine(billId: e.key, bill: data.bill(e.key), total: e.value, previous: before[e.key]),
+  ]..sort((a, b) => b.total.compareTo(a.total));
+  final prevTotal = before.values.fold<double>(0, (s, v) => s + v);
+  return YearReview(
+    year: year,
+    total: now.values.fold<double>(0, (s, v) => s + v),
+    previous: prevTotal == 0 ? null : prevTotal,
+    lines: lines,
+    months: months.length,
+  );
+}

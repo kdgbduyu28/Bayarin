@@ -13,6 +13,7 @@ import 'screens/home.dart';
 import 'screens/renewals.dart';
 import 'screens/scan.dart';
 import 'screens/settings.dart';
+import 'screens/year.dart';
 import 'services/notifications.dart';
 import 'state/store.dart';
 import 'ui/shell.dart';
@@ -58,6 +59,7 @@ final router = GoRouter(
     ),
     GoRoute(path: '/settings', parentNavigatorKey: _rootKey, builder: (_, _) => const SettingsScreen()),
     GoRoute(path: '/calendar', parentNavigatorKey: _rootKey, builder: (_, _) => const CalendarScreen()),
+    GoRoute(path: '/year', parentNavigatorKey: _rootKey, builder: (_, _) => const YearScreen()),
     GoRoute(
       path: '/scan',
       parentNavigatorKey: _rootKey,
