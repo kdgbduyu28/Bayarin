@@ -330,12 +330,16 @@ class AppData {
     this.statements = const [],
     this.payments = const [],
     this.renewals = const [],
+    this.sample = false,
   });
 
   final List<Bill> bills;
   final List<Statement> statements;
   final List<Payment> payments;
   final List<Renewal> renewals;
+
+  /// The pretend household from "Try with sample data": nothing worth backing up.
+  final bool sample;
 
   bool get isEmpty => bills.isEmpty && renewals.isEmpty;
 
@@ -364,6 +368,7 @@ class AppData {
         statements: statements ?? this.statements,
         payments: payments ?? this.payments,
         renewals: renewals ?? this.renewals,
+        sample: sample,
       );
 
   Map<String, dynamic> toJson() => {
@@ -373,6 +378,7 @@ class AppData {
         'statements': statements.map((s) => s.toJson()).toList(),
         'payments': payments.map((p) => p.toJson()).toList(),
         'renewals': renewals.map((r) => r.toJson()).toList(),
+        if (sample) 'sample': true,
       };
 
   factory AppData.fromJson(Map<String, dynamic> j) {
@@ -383,6 +389,7 @@ class AppData {
       statements: list('statements', Statement.fromJson),
       payments: list('payments', Payment.fromJson),
       renewals: list('renewals', Renewal.fromJson),
+      sample: j['sample'] as bool? ?? false,
     );
   }
 }

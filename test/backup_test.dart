@@ -23,6 +23,14 @@ void main() {
     expect(backupDue(data, today, lastBackup: DateTime(2026, 8, 1)), isTrue);
   });
 
+  test('sample data is never worth a backup', () {
+    final sample = AppData(bills: data.bills, payments: data.payments, sample: true);
+    expect(backupDue(sample, today), isFalse);
+    expect(AppData.fromJson(sample.toJson()).sample, isTrue);
+    expect(sample.copyWith(payments: []).sample, isTrue);
+    expect(data.toJson().containsKey('sample'), isFalse);
+  });
+
   test('Later hides it until the snooze date', () {
     expect(backupDue(data, today, snoozedUntil: DateTime(2026, 11, 20)), isFalse);
     expect(backupDue(data, today, snoozedUntil: today), isTrue);

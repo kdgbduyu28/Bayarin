@@ -90,5 +90,5 @@ AppData sampleData(DateTime today) {
   ];
 
   // Auto-debit history gets filled in by the store on load.
-  return AppData(bills: bills, payments: payments, statements: statements, renewals: renewals);
+  return AppData(bills: bills, payments: payments, statements: statements, renewals: renewals, sample: true);
 }
