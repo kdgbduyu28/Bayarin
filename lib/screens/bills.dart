@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../logic/search.dart';
 import '../models/models.dart';
 import '../state/store.dart';
 import '../ui/format.dart';
@@ -17,6 +18,14 @@ class BillsScreen extends ConsumerStatefulWidget {
 
 class _BillsScreenState extends ConsumerState<BillsScreen> {
   bool _showArchived = false;
+  final _search = TextEditingController();
+  BillCategory? _category;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +38,11 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
         if (nb == null) return -1;
         return na.compareTo(nb);
       });
-    final archived = ledger.data.bills.where((b) => b.archived).toList();
+    final allArchived = ledger.data.bills.where((b) => b.archived).toList();
+    final filtering = _search.text.trim().isNotEmpty || _category != null;
+    bool shown(Bill b) => billMatches(b, _search.text, category: _category);
+    final archived = allArchived.where(shown).toList();
+    final categories = {for (final b in ledger.data.bills) b.category}.toList()..sort((a, b) => a.index.compareTo(b.index));
     final monthlyFixed = active
         .where((b) => b.amount != null && b.everyMonths > 0)
         .fold<double>(0, (s, b) => s + b.amount! / b.everyMonths);
@@ -47,7 +60,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
         onPressed: () => showAddMenu(context, ref),
         child: const Icon(Icons.add),
       ),
-      body: active.isEmpty && archived.isEmpty
+      body: active.isEmpty && allArchived.isEmpty
           ? Centered(
               child: EmptyState(
                 icon: Icons.receipt_long,
@@ -66,7 +79,51 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
                 children: [
-                  if (monthlyFixed > 0)
+                  if (ledger.data.bills.length >= 5) ...[
+                    TextField(
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: t('Search by name or account number', 'Hanapin ayon sa pangalan o account number'),
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: t('Clear', 'Burahin'),
+                                icon: const Icon(Icons.close),
+                                onPressed: () => setState(_search.clear),
+                              ),
+                        isDense: true,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
+                      ),
+                    ),
+                    if (categories.length > 1) ...[
+                      const SizedBox(height: 8),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [
+                          for (final c in categories)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: FilterChip(
+                                avatar: Icon(c.icon, size: 18, color: c.color),
+                                label: Text(c.label(t.filipino)),
+                                selected: _category == c,
+                                showCheckmark: false,
+                                onSelected: (on) => setState(() => _category = on ? c : null),
+                              ),
+                            ),
+                        ]),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                  ],
+                  if (filtering && !active.any(shown) && !allArchived.any(shown))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Text(t('No bills match.', 'Walang tugmang bill.'), textAlign: TextAlign.center),
+                    ),
+                  if (monthlyFixed > 0 && !filtering)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
                       child: Text(
@@ -76,7 +133,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                       ),
                     ),
                   const SizedBox(height: 8),
-                  for (final b in active) Padding(padding: const EdgeInsets.only(bottom: 8), child: _BillRow(bill: b)),
+                  for (final b in active.where(shown)) Padding(padding: const EdgeInsets.only(bottom: 8), child: _BillRow(bill: b)),
                   if (archived.isNotEmpty) ...[
                     SectionHeader(
                       t('Archived (${archived.length})', 'Naka-archive (${archived.length})'),
