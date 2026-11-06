@@ -187,6 +187,31 @@ class Statement {
       );
 }
 
+/// How a bill was paid.
+enum PayMethod {
+  gcash(Icons.account_balance_wallet, Color(0xFF2563EB), 'GCash', 'GCash'),
+  maya(Icons.account_balance_wallet_outlined, Color(0xFF10B981), 'Maya', 'Maya'),
+  bank(Icons.account_balance, Color(0xFF64748B), 'Bank transfer', 'Bank transfer'),
+  card(Icons.credit_card, Color(0xFFEF4444), 'Card', 'Card'),
+  counter(Icons.storefront, Color(0xFFF59E0B), 'Over the counter', 'Sa counter'),
+  cash(Icons.payments, Color(0xFF16A34A), 'Cash', 'Cash');
+
+  const PayMethod(this.icon, this.color, this.en, this.fil);
+  final IconData icon;
+  final Color color;
+  final String en;
+  final String fil;
+
+  String label(bool filipino) => filipino ? fil : en;
+
+  static PayMethod? byName(String? s) {
+    for (final m in values) {
+      if (m.name == s) return m;
+    }
+    return null;
+  }
+}
+
 /// A cycle that was paid (or skipped).
 class Payment {
   const Payment({
@@ -199,6 +224,7 @@ class Payment {
     this.photoPath,
     this.skipped = false,
     this.auto = false,
+    this.method,
   });
 
   final String id;
@@ -212,6 +238,7 @@ class Payment {
 
   /// Recorded by the app for an auto-debit bill once its due date passed.
   final bool auto;
+  final PayMethod? method;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -223,6 +250,7 @@ class Payment {
         'photoPath': photoPath,
         'skipped': skipped,
         'auto': auto,
+        'method': method?.name,
       };
 
   factory Payment.fromJson(Map<String, dynamic> j) => Payment(
@@ -235,6 +263,7 @@ class Payment {
         photoPath: j['photoPath'] as String?,
         skipped: j['skipped'] as bool? ?? false,
         auto: j['auto'] as bool? ?? false,
+        method: PayMethod.byName(j['method'] as String?),
       );
 }
 

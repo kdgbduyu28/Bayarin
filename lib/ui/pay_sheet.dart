@@ -52,6 +52,7 @@ Future<void> showPaySheet(BuildContext context, WidgetRef ref, Cycle cycle) asyn
   final note = TextEditingController();
   var paidOn = ref.read(todayProvider);
   final b = cycle.bill;
+  var method = ref.read(ledgerProvider).lastMethod(b);
 
   final result = await showModalBottomSheet<String>(
     context: context,
@@ -88,6 +89,18 @@ Future<void> showPaySheet(BuildContext context, WidgetRef ref, Cycle cycle) asyn
           const SizedBox(height: 12),
           DateField(label: t('Paid on', 'Petsa ng bayad'), value: paidOn, t: t, onChanged: (d) => setState(() => paidOn = d)),
           const SizedBox(height: 12),
+          Text(t('Paid with', 'Ibinayad gamit ang'), style: Theme.of(c).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final m in PayMethod.values)
+              ChoiceChip(
+                avatar: Icon(m.icon, size: 18),
+                label: Text(m.label(t.filipino)),
+                selected: method == m,
+                onSelected: (on) => setState(() => method = on ? m : null),
+              ),
+          ]),
+          const SizedBox(height: 12),
           TextField(
             controller: note,
             decoration: InputDecoration(labelText: t('Note (optional)', 'Tala (opsyonal)'), hintText: t('e.g. GCash ref 1234', 'hal. GCash ref 1234')),
@@ -119,6 +132,7 @@ Future<void> showPaySheet(BuildContext context, WidgetRef ref, Cycle cycle) asyn
     paidOn: paidOn,
     note: note.text.trim().isEmpty ? null : note.text.trim(),
     skipped: result == 'skip',
+    method: method,
   );
   final saved = ref.read(storeProvider).payments.lastWhere((p) => p.billId == b.id && p.cycle == cycle.cycle);
   toast(

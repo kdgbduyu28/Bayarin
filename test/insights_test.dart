@@ -67,4 +67,21 @@ void main() {
     final tiny = AppData(bills: [meralco], payments: [pay(DateTime(2026, 3, 27), 100), pay(DateTime(2026, 4, 27), 100), pay(DateTime(2026, 5, 27), 150)]);
     expect(billChanges(Ledger(tiny, today), 2026, 5), isEmpty);
   });
+
+  test('paidWith totals by method, auto-debit and not recorded, biggest first', () {
+    final payments = [
+      Payment(id: '1', billId: 'm', cycle: DateTime(2026, 5, 1), paidOn: DateTime(2026, 5, 1), amount: 3000, method: PayMethod.gcash),
+      Payment(id: '2', billId: 'm', cycle: DateTime(2026, 5, 2), paidOn: DateTime(2026, 5, 2), amount: 1500, method: PayMethod.gcash),
+      Payment(id: '3', billId: 'n', cycle: DateTime(2026, 5, 3), paidOn: DateTime(2026, 5, 3), amount: 549, auto: true),
+      Payment(id: '4', billId: 'n', cycle: DateTime(2026, 5, 4), paidOn: DateTime(2026, 5, 4), amount: 999, auto: true, method: PayMethod.card),
+      Payment(id: '5', billId: 'r', cycle: DateTime(2026, 5, 5), paidOn: DateTime(2026, 5, 5), amount: 12000),
+      Payment(id: '6', billId: 'r', cycle: DateTime(2026, 5, 6), paidOn: DateTime(2026, 5, 6), amount: 0, skipped: true, method: PayMethod.cash),
+    ];
+    expect(paidWith(payments), [
+      (method: null, auto: false, total: 12000.0),
+      (method: PayMethod.gcash, auto: false, total: 4500.0),
+      (method: PayMethod.card, auto: false, total: 999.0),
+      (method: null, auto: true, total: 549.0),
+    ]);
+  });
 }

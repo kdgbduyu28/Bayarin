@@ -60,3 +60,17 @@ List<BillChange> billChanges(Ledger ledger, int year, int month, {double minRati
   out.sort((a, b) => b.ratio.abs().compareTo(a.ratio.abs()));
   return out;
 }
+
+/// Totals by how the payments were paid, biggest first. [auto] marks
+/// auto-debits that have no method of their own; method null and auto false
+/// is "not recorded".
+List<({PayMethod? method, bool auto, double total})> paidWith(Iterable<Payment> payments) {
+  final totals = <(PayMethod?, bool), double>{};
+  for (final p in payments) {
+    if (p.skipped) continue;
+    final key = (p.method, p.auto && p.method == null);
+    totals[key] = (totals[key] ?? 0) + p.amount;
+  }
+  return [for (final e in totals.entries) (method: e.key.$1, auto: e.key.$2, total: e.value)]
+    ..sort((a, b) => b.total.compareTo(a.total));
+}

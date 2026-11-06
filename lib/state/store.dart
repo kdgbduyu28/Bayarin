@@ -85,7 +85,8 @@ class Store extends Notifier<AppData> {
     if (b != null) saveBill(b.copyWith(archived: archived));
   }
 
-  void markPaid(Bill b, DateTime cycle, {required double amount, DateTime? paidOn, String? note, bool skipped = false}) {
+  void markPaid(Bill b, DateTime cycle,
+      {required double amount, DateTime? paidOn, String? note, bool skipped = false, PayMethod? method}) {
     final p = Payment(
       id: newId(),
       billId: b.id,
@@ -94,6 +95,7 @@ class Store extends Notifier<AppData> {
       amount: skipped ? 0 : amount,
       note: note,
       skipped: skipped,
+      method: skipped ? null : method,
     );
     _save(state.copyWith(payments: [
       ...state.payments.where((x) => !(x.billId == b.id && x.cycle == cycle)),

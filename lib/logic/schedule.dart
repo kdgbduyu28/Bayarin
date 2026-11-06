@@ -97,6 +97,9 @@ class Ledger {
   List<Payment> paymentsOf(String billId) =>
       (_payments[billId]?.values.toList() ?? [])..sort((a, b) => b.cycle.compareTo(a.cycle));
 
+  /// How this bill was paid last time, to suggest it again.
+  PayMethod? lastMethod(Bill b) => paymentsOf(b.id).where((p) => p.method != null).firstOrNull?.method;
+
   /// Average of the last three real payments, rounded to the peso.
   double? estimateFor(Bill b) {
     final recent = paymentsOf(b.id).where((p) => !p.skipped && p.amount > 0).take(3).toList();
@@ -204,6 +207,7 @@ List<Payment> autoDebitPayments(AppData data, DateTime today, String Function() 
         paidOn: c.due,
         amount: c.amount ?? 0,
         auto: true,
+        method: ledger.lastMethod(b),
       ));
     }
   }

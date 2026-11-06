@@ -45,6 +45,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final withData = past.isEmpty ? totals.where((m) => m.total > 0).toList() : past;
     final average = withData.isEmpty ? 0.0 : withData.fold<double>(0, (s, m) => s + m.total) / withData.length;
     final changes = billChanges(ledger, month.year, month.month);
+    final methods = paidWith(paid);
 
     return Scaffold(
       appBar: AppBar(title: Text(t('History', 'Kasaysayan'))),
@@ -138,6 +139,24 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                         ]),
                       ),
                     ),
+                    if (methods.any((m) => m.method != null)) ...[
+                      SectionHeader(t('Paid with', 'Ibinayad gamit ang')),
+                      Card(
+                        child: Column(children: [
+                          for (final m in methods)
+                            ListTile(
+                              dense: true,
+                              leading: Icon(
+                                m.method?.icon ?? (m.auto ? Icons.autorenew : Icons.help_outline),
+                                color: m.method?.color ?? theme.colorScheme.onSurfaceVariant,
+                              ),
+                              title: Text(m.method?.label(t.filipino) ??
+                                  (m.auto ? t('Auto-debit', 'Auto-debit') : t('Not recorded', 'Hindi naitala'))),
+                              trailing: Text(peso(m.total), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                            ),
+                        ]),
+                      ),
+                    ],
                     SectionHeader(t('Payments', 'Mga bayad')),
                     Card(
                       child: Column(children: [
@@ -150,6 +169,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                               subtitle: Text([
                                 t('paid ${shortDate(p.paidOn, t, today: ledger.today)}', 'binayaran ${shortDate(p.paidOn, t, today: ledger.today)}'),
                                 if (p.auto) t('auto-debit', 'auto-debit'),
+                                if (p.method != null) p.method!.label(t.filipino),
                                 ?p.note,
                               ].join(' · ')),
                               trailing: Text(peso(p.amount), style: theme.textTheme.titleSmall),

@@ -180,6 +180,7 @@ class _PaymentRow extends ConsumerWidget {
         t('Due ${shortDate(p.cycle, t, today: ledger.today)}', 'Due ${shortDate(p.cycle, t, today: ledger.today)}'),
         if (!p.skipped) t('paid ${shortDate(p.paidOn, t, today: ledger.today)}', 'binayaran ${shortDate(p.paidOn, t, today: ledger.today)}'),
         if (p.auto) t('auto-debit', 'auto-debit'),
+        if (p.method != null) p.method!.label(t.filipino),
         if (kwh != null) '$kwh kWh',
         ?p.note,
       ].join(' · ')),
