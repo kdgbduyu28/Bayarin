@@ -16,6 +16,10 @@ Built with Flutter for Android, iOS and the web. Data stays on the device: there
 - **Renewals.** Passport, license, LTO registration, PRC, NBI, insurance and business permits. For cars and motorcycles it works out the deadline from the plate's last two digits (LTO's renewal schedule). "I renewed it" moves the expiry forward by the document's usual validity.
 - **Auto-debit.** Bills charged automatically are marked paid on their due date.
 - **History.** Monthly spending chart, breakdown by category, and a per-bill chart with kWh. A "What changed" card calls out bills well above or below their usual amount.
+- **Calendar.** A month grid of due dates and renewals, from the Bills tab.
+- **Paid with.** Record whether a bill went through GCash, Maya, a bank, a card, over the counter or cash; History totals the month by method.
+- **Year in review.** The year's total, the biggest bills and the change from the year before.
+- **Search.** Find a bill by name, category or account number.
 - **Budget.** An optional monthly limit: the home card says how far under or over the month is, and the History chart draws the line.
 - **Backup and export.** JSON backup and restore, a reminder to back up when the last one is over a month old, and every payment as CSV for Sheets or Excel.
 - **The rest.** English and Filipino, light and dark themes, phone and desktop layouts, and sample data for trying it out.
@@ -44,11 +48,13 @@ lib/
     reminders.dart        Which notifications to schedule, and when
     insights.dart         Bills that came in well off their usual amount
     csv.dart, backup.dart Payments CSV export, when to suggest a backup
+    calendar.dart         What falls on each day of a month
+    search.dart           Bill search
     lto.dart              LTO plate-ending renewal schedule
     power.dart            Meralco and DOE rate estimates
   state/store.dart        Riverpod store, settings, English/Filipino strings
   services/               Notifications, scanner, Presyo fetch, file save/pick
-  screens/                Home, bills, bill detail/form, renewals, history, scan, estimate, settings
+  screens/                Home, bills, bill detail/form, renewals, history, year, calendar, scan, estimate, settings
   ui/                     Shell (bottom bar or side rail), shared widgets, formatting
 ```
 

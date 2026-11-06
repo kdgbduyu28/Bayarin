@@ -20,9 +20,6 @@ as well as the phone.
    auto-debit), and the reminder plan moved into pure Dart so it is unit tested.
 5. **Backup nudge.** Data lives only on the device, so remind people to back up when the last
    backup is over a month old, on the home screen and in Settings.
-
-## Now
-
 6. **Paid with.** Record how a bill was paid (GCash, Maya, bank transfer, card, over the counter,
    cash) on the pay sheet, remembered per bill. History breaks the month down by method, and the
    CSV gets a column for it.
@@ -31,6 +28,9 @@ as well as the phone.
 8. **Year in review.** On History, a year's total, the biggest bills, and the change from the year
    before, per bill and overall.
 9. **Find a bill.** Search the Bills tab by name or account number, and filter by category.
+
+Features 6 to 9 were written while builds and tests were on hold, so they still need a
+`flutter analyze`, a `flutter test` run and a look on the web app.
 
 ## Later
 
