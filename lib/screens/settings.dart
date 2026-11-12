@@ -257,7 +257,7 @@ class SettingsScreen extends ConsumerWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Bayarin 1.0', style: theme.textTheme.titleMedium),
+                      Text('Bayarin 1.1', style: theme.textTheme.titleMedium),
                       const SizedBox(height: 4),
                       Text(
                         t(
