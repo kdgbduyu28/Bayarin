@@ -93,18 +93,9 @@ echo "==> building"
 # gstatic.com, so the app still opens offline once the service worker has it.
 flutter build web --release --no-web-resources-cdn
 
-# Keep the service worker and entry files fresh so a deploy reaches people on
+# web/_headers (copied into build/web by flutter build) sets the security headers
+# and keeps the service worker and entry files fresh so a deploy reaches people on
 # their next visit instead of waiting on the browser cache.
-cat > build/web/_headers <<'EOF'
-/flutter_service_worker.js
-  Cache-Control: no-cache
-/index.html
-  Cache-Control: no-cache
-/flutter_bootstrap.js
-  Cache-Control: no-cache
-/version.json
-  Cache-Control: no-cache
-EOF
 
 if [[ "$DEPLOY" == false ]]; then
   echo "Built: $ROOT/build/web ($(du -sh build/web | cut -f1)), not deployed"
