@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:bayarin/app.dart';
+import 'package:bayarin/models/models.dart';
 import 'package:bayarin/services/notifications.dart';
 import 'package:bayarin/state/sample_data.dart';
 import 'package:bayarin/state/store.dart';
@@ -64,6 +67,26 @@ void main() {
 
     expect(find.text('Overdue'), findsNothing);
     expect(find.text('PLDT Fiber paid'), findsOneWidget);
+  });
+
+  testWidgets('a payment saved by a reminder button shows up in the open app', (tester) async {
+    final container = await pumpApp(tester);
+    final store = container.read(storeProvider.notifier);
+    store.replaceAll(sampleData(container.read(todayProvider)));
+    await tester.pumpAndSettle();
+    expect(find.text('Overdue'), findsOneWidget);
+
+    // What the background isolate leaves on disk.
+    final cycle = container.read(ledgerProvider).openCycles().firstWhere((c) => c.bill.name == 'PLDT Fiber');
+    final data = container.read(storeProvider);
+    final paid = data.copyWith(payments: [
+      ...data.payments,
+      Payment(id: 'bg', billId: cycle.bill.id, cycle: cycle.cycle, paidOn: DateTime(2026, 10, 17), amount: 1),
+    ]);
+    await container.read(prefsProvider).setString('bayarin.data.v1', jsonEncode(paid.toJson()));
+    await store.reload();
+    await tester.pumpAndSettle();
+    expect(find.text('Overdue'), findsNothing);
   });
 
   testWidgets('adding a bill from a preset', (tester) async {
