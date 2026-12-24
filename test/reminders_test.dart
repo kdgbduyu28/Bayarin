@@ -51,4 +51,69 @@ void main() {
       DateTime(2027, 3, 1, 8),
     ]);
   });
+
+  group('reminder buttons', () {
+    final cycle = DateTime(2026, 11, 10);
+    ReminderTarget target(ReminderKind k, [String id = 'PLDT']) => ReminderTarget(id, cycle, k);
+    Payment paid(DateTime c) => Payment(id: 'p$c', billId: 'PLDT', cycle: c, paidOn: c, amount: 1000);
+    final october = paid(DateTime(2026, 10, 10));
+    List<Reminder> planOn(DateTime now, AppData data, List<Snooze> snoozes, {int hour = 9, bool filipino = false}) =>
+        reminderPlan(Ledger(data, now), hour: hour, filipino: filipino, now: now, snoozes: snoozes);
+
+    test('bill reminders carry their cycle, and ids are stable and distinct', () {
+      final data = AppData(bills: [bill('PLDT')], payments: [october]);
+      final plan = planOn(now, data, const []);
+      expect(plan.map((r) => r.target), [for (final k in ReminderKind.values) target(k)]);
+      expect(plan.map((r) => r.id).toSet(), hasLength(3));
+      expect(plan.every((r) => r.canMarkPaid && r.id >= 100), isTrue);
+      expect(ReminderPayload.tryParse(plan.first.payload.encode())!.target, plan.first.target);
+      expect(ReminderPayload.tryParse(plan.first.payload.encode())!.at, plan.first.at);
+      expect(liveReminderIds(Ledger(data, today)), containsAll(plan.map((r) => r.id)));
+      expect(ReminderPayload.tryParse(null), isNull);
+      expect(ReminderPayload.tryParse('old'), isNull);
+    });
+
+    test('no Mark paid while the amount is unknown', () {
+      final varies = bill('PLDT').copyWith(amount: () => null);
+      expect(planOn(now, AppData(bills: [varies]), const []).any((r) => r.canMarkPaid), isFalse);
+    });
+
+    test('a snoozed reminder comes back at the reminder hour with fresh text', () {
+      final data = AppData(bills: [bill('PLDT')], payments: [october]);
+      final snooze = [Snooze(target(ReminderKind.headsUp), DateTime(2026, 11, 8))];
+      final plan = planOn(DateTime(2026, 11, 7, 10), data, snooze, hour: 18);
+      expect(plan.map((r) => r.at), [DateTime(2026, 11, 8, 18), DateTime(2026, 11, 10, 18), DateTime(2026, 11, 11, 18)]);
+      expect(plan.first.body, 'is due in 2 days (₱1000.00)');
+      expect(plan.first.id, target(ReminderKind.headsUp).id);
+    });
+
+    test('a snoozed overdue reminder still comes back', () {
+      final data = AppData(bills: [bill('PLDT')], payments: [october]);
+      final plan = planOn(DateTime(2026, 11, 11, 10), data, [Snooze(target(ReminderKind.unpaid), DateTime(2026, 11, 12))]);
+      expect(plan.first.at, DateTime(2026, 11, 12, 9));
+      expect(plan.first.body, contains('due 2 days ago'));
+    });
+
+    test('a snooze is dropped once covered, paid, deleted or past', () {
+      final data = AppData(bills: [bill('PLDT')], payments: [october]);
+      final dayBefore = [Snooze(target(ReminderKind.headsUp), cycle)];
+      expect(planOn(DateTime(2026, 11, 9, 10), data, dayBefore), hasLength(2));
+      final snooze = [Snooze(target(ReminderKind.headsUp), DateTime(2026, 11, 8))];
+      final at = DateTime(2026, 11, 7, 10);
+      final afterPaying = planOn(at, AppData(bills: [bill('PLDT')], payments: [october, paid(cycle)]), snooze);
+      expect(afterPaying.every((r) => r.target!.cycle == DateTime(2026, 12, 10)), isTrue);
+      expect(planOn(at, const AppData(), snooze), isEmpty);
+      expect(planOn(DateTime(2026, 11, 8, 10), data, snooze), hasLength(2));
+    });
+
+    test('resolveReminder says why a cycle can no longer be acted on', () {
+      final t = target(ReminderKind.dueDay);
+      ReminderOutcome? blocked(AppData d) => resolveReminder(Ledger(d, today), t).blocked;
+      expect(blocked(AppData(bills: [bill('PLDT')])), isNull);
+      expect(blocked(const AppData()), ReminderOutcome.gone);
+      expect(blocked(AppData(bills: [bill('PLDT').copyWith(archived: true)])), ReminderOutcome.gone);
+      expect(blocked(AppData(bills: [bill('PLDT').copyWith(firstDue: DateTime(2026, 10, 15))])), ReminderOutcome.gone);
+      expect(blocked(AppData(bills: [bill('PLDT')], payments: [paid(cycle)])), ReminderOutcome.alreadyPaid);
+    });
+  });
 }

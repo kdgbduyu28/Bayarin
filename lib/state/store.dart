@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../logic/reminders.dart';
 import '../logic/schedule.dart';
 import '../models/models.dart';
 
@@ -29,6 +30,7 @@ class TodayNotifier extends Notifier<DateTime> {
 
 const _dataKey = 'bayarin.data.v1';
 const _settingsKey = 'bayarin.settings.v1';
+const _snoozesKey = 'bayarin.snoozes.v1';
 
 final storeProvider = NotifierProvider<Store, AppData>(Store.new);
 
@@ -38,9 +40,19 @@ final ledgerProvider = Provider<Ledger>((ref) => Ledger(ref.watch(storeProvider)
 class Store extends Notifier<AppData> {
   SharedPreferences get _prefs => ref.read(prefsProvider);
 
+  /// The saved JSON [state] matches.
+  String? _raw;
+  int _saves = 0;
+  Future<void> _write = Future.value();
+
+  /// Completes once the latest change is on disk.
+  Future<void> get saved => _write;
+
   @override
-  AppData build() {
-    final raw = _prefs.getString(_dataKey);
+  AppData build() => _load(ref.watch(todayProvider));
+
+  AppData _load(DateTime today) {
+    final raw = _raw = _prefs.getString(_dataKey);
     var data = const AppData();
     if (raw != null) {
       try {
@@ -50,17 +62,36 @@ class Store extends Notifier<AppData> {
         _prefs.setString('$_dataKey.broken', raw);
       }
     }
-    final auto = autoDebitPayments(data, ref.watch(todayProvider), newId);
+    final auto = autoDebitPayments(data, today, newId);
     if (auto.isNotEmpty) {
       data = data.copyWith(payments: [...data.payments, ...auto]);
-      _prefs.setString(_dataKey, jsonEncode(data.toJson()));
+      _persist(data);
     }
     return data;
   }
 
+  /// Picks up changes a reminder button made while this copy was in the
+  /// background. A change made here meanwhile is saved first, then read back.
+  Future<void> reload() async {
+    int before;
+    do {
+      before = _saves;
+      await _write;
+      await _prefs.reload();
+      if (!ref.mounted) return;
+    } while (before != _saves);
+    if (_prefs.getString(_dataKey) != _raw) state = _load(ref.read(todayProvider));
+  }
+
+  void _persist(AppData d) {
+    final json = _raw = jsonEncode(d.toJson());
+    _saves++;
+    _write = _prefs.setString(_dataKey, json);
+  }
+
   void _save(AppData d) {
     state = d;
-    _prefs.setString(_dataKey, jsonEncode(d.toJson()));
+    _persist(d);
   }
 
   /// Adds payments for auto-debit cycles that have come due.
@@ -125,6 +156,42 @@ class Store extends Notifier<AppData> {
   void deleteRenewal(String id) => _save(state.copyWith(renewals: state.renewals.where((r) => r.id != id).toList()));
 
   void replaceAll(AppData d) => _save(_settle(d));
+}
+
+/// Reminders put off with "Remind me tomorrow".
+final snoozesProvider = NotifierProvider<SnoozesNotifier, List<Snooze>>(SnoozesNotifier.new);
+
+class SnoozesNotifier extends Notifier<List<Snooze>> {
+  String? _raw;
+
+  @override
+  List<Snooze> build() => _load();
+
+  List<Snooze> _load() {
+    final raw = _raw = ref.read(prefsProvider).getString(_snoozesKey);
+    if (raw == null) return const [];
+    try {
+      return [for (final j in jsonDecode(raw) as List) Snooze.fromJson(j as Map<String, dynamic>)];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Call after [Store.reload], which rereads the preferences.
+  void reload() {
+    if (ref.read(prefsProvider).getString(_snoozesKey) != _raw) state = _load();
+  }
+
+  /// Replaces an earlier snooze of the same reminder, and drops old ones.
+  Future<void> add(Snooze s, DateTime today) async {
+    state = [
+      for (final x in state)
+        if (x.target != s.target && !x.day.isBefore(today)) x,
+      s,
+    ];
+    final json = _raw = jsonEncode([for (final x in state) x.toJson()]);
+    await ref.read(prefsProvider).setString(_snoozesKey, json);
+  }
 }
 
 class Settings {
