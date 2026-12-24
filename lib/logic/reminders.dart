@@ -204,6 +204,8 @@ List<Reminder> reminderPlan(Ledger ledger,
   for (final s in snoozes) {
     final cycle = resolveReminder(ledger, s.target).cycle;
     if (cycle == null || !at(s.day).isAfter(now)) continue;
+    // Moving the reminder hour later can plan the one put off again for today.
+    items.removeWhere((i) => i.target == s.target && i.at.isBefore(at(s.day)));
     // The next regular reminder may land on the same day; one is enough.
     final covered = items.any((i) =>
         i.target != null && i.target!.sameCycle(s.target) && (i.target!.kind == s.target.kind || i.at == at(s.day)));
