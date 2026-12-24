@@ -71,7 +71,7 @@ Future<ReminderResult?> performReminderAction(ProviderContainer container, Strin
         result = ReminderResult(ReminderOutcome.snoozed, target, billName: name);
       } else if (action != markPaidAction) {
         return null;
-      } else if (cycle.amount == null) {
+      } else if (cycle.amount == null || cycle.isEstimate) {
         result = ReminderResult(ReminderOutcome.needsAmount, target, billName: name);
       } else {
         // The same values the pay sheet starts out with.

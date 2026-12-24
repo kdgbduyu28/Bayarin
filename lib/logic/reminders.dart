@@ -98,7 +98,8 @@ class Reminder {
   final ReminderTarget? target;
   final String? renewalId;
 
-  /// False while the amount is unknown: the app has to ask for it.
+  /// False while the amount is unknown or only an estimate: the app has to ask,
+  /// so a guess is never saved as what was paid.
   final bool canMarkPaid;
 
   ReminderPayload get payload => ReminderPayload(at: at, target: target, renewalId: renewalId);
@@ -118,7 +119,7 @@ enum ReminderOutcome {
   /// The bill was deleted or archived, or its schedule no longer has this cycle.
   gone,
 
-  /// Nothing says how much was owed, so the app has to ask.
+  /// Nothing but a guess says how much was owed, so the app has to ask.
   needsAmount,
 }
 
@@ -168,7 +169,7 @@ List<Reminder> reminderPlan(Ledger ledger,
   final items = <Reminder>[];
   void addBill(Cycle c, ReminderKind kind, DateTime day) {
     final target = ReminderTarget(c.bill.id, c.cycle, kind);
-    items.add(Reminder(target.id, at(day), c.bill.name, _billBody(c, day, t), target: target, canMarkPaid: c.amount != null));
+    items.add(Reminder(target.id, at(day), c.bill.name, _billBody(c, day, t), target: target, canMarkPaid: c.amount != null && !c.isEstimate));
   }
 
   final open = ledger.openCycles();

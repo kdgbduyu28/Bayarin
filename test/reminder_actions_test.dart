@@ -111,6 +111,14 @@ void main() {
     final unknown = await _open(AppData(bills: [_bill(amount: null)]));
     expect((await performReminderAction(unknown, markPaidAction, _payload()))!.outcome, ReminderOutcome.needsAmount);
     expect(unknown.read(storeProvider).payments, isEmpty);
+
+    // An average of past payments is still a guess, so it is never recorded as paid.
+    final guessed = await _open(AppData(bills: [_bill(amount: null)], payments: [
+      Payment(
+          id: 'old', billId: 'pldt', cycle: DateTime(2026, 10, 10), paidOn: DateTime(2026, 10, 9), amount: 900, method: PayMethod.gcash),
+    ]));
+    expect((await performReminderAction(guessed, markPaidAction, _payload()))!.outcome, ReminderOutcome.needsAmount);
+    expect(guessed.read(storeProvider).payments, hasLength(1));
   });
 
   test('Remind me tomorrow moves only that reminder, once', () async {

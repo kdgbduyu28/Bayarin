@@ -76,6 +76,8 @@ void main() {
     test('no Mark paid while the amount is unknown', () {
       final varies = bill('PLDT').copyWith(amount: () => null);
       expect(planOn(now, AppData(bills: [varies]), const []).any((r) => r.canMarkPaid), isFalse);
+      // An average of past payments is still a guess.
+      expect(planOn(now, AppData(bills: [varies], payments: [october]), const []).any((r) => r.canMarkPaid), isFalse);
     });
 
     test('a snoozed reminder comes back at the reminder hour with fresh text', () {
