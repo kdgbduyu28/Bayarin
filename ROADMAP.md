@@ -28,6 +28,8 @@ as well as the phone.
 8. **Year in review.** On History, a year's total, the biggest bills, and the change from the year
    before, per bill and overall.
 9. **Find a bill.** Search the Bills tab by name or account number, and filter by category.
+10. **Notification actions.** "Mark paid" and "Remind me tomorrow" straight from a bill reminder, with
+    the app open or closed, and tapping a reminder opens what it is about. Not yet tried on a phone.
 
 Features 6 to 9 were written while builds and tests were on hold, so they still need a
 `flutter analyze`, a `flutter test` run and a look on the web app.
@@ -38,4 +40,3 @@ Features 6 to 9 were written while builds and tests were on hold, so they still 
   on a real phone.
 - **Scanner flows.** Scan several bills in a row, crop before reading, and tuning from real photos.
   The ML Kit scanner has not been tried on a phone yet, so this waits for that.
-- **Notification actions.** "Mark paid" straight from a reminder, and tapping one opens the bill.

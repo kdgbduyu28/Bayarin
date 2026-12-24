@@ -17,7 +17,7 @@ Built with Flutter for Android, iOS and the web. Data stays on the device: there
 - **Bills that change every month.** Meralco, water and credit cards can have no fixed amount. Enter each bill when it arrives, scan it, or let Bayarin estimate from the average of your last three payments.
 - **Bill scanning.** Take a photo and Bayarin reads the total amount due, due date, kWh used, billing period and account number with on-device OCR (Google ML Kit). It is tuned for Meralco, with fallbacks for Maynilad, Manila Water, PLDT, Converge, Globe, SSS, PhilHealth, Pag-IBIG and the major credit cards. You review what it read before anything is saved, and the photo is kept with that cycle.
 - **Electricity estimate.** Turns kWh into pesos using Meralco's published typical bills, or any utility's DOE residential rate, both from [Presyo](https://presyo.pages.dev).
-- **Reminders.** Local notifications on Android and iOS, scheduled on the phone so they fire with the app closed: a few days before, on the due date, and a "still unpaid?" nudge the day after. Browsers cannot do this, so the web app exports an `.ics` calendar file with recurring events and alerts instead.
+- **Reminders.** Local notifications on Android and iOS, scheduled on the phone so they fire with the app closed: a few days before, on the due date, and a "still unpaid?" nudge the day after. Each has "Mark paid" and "Remind me tomorrow" buttons that work without opening the app. Browsers cannot do this, so the web app exports an `.ics` calendar file with recurring events and alerts instead.
 - **Renewals.** Passport, license, LTO registration, PRC, NBI, insurance and business permits. For cars and motorcycles it works out the deadline from the plate's last two digits (LTO's renewal schedule). "I renewed it" moves the expiry forward by the document's usual validity.
 - **Auto-debit.** Bills charged automatically are marked paid on their due date.
 - **History.** Monthly spending chart, breakdown by category, and a per-bill chart with kWh. A "What changed" card calls out bills well above or below their usual amount.
@@ -58,7 +58,7 @@ lib/
     lto.dart              LTO plate-ending renewal schedule
     power.dart            Meralco and DOE rate estimates
   state/store.dart        Riverpod store, settings, English/Filipino strings
-  services/               Notifications, scanner, Presyo fetch, file save/pick
+  services/               Notifications and their buttons, scanner, Presyo fetch, file save/pick
   screens/                Home, bills, bill detail/form, renewals, history, year, calendar, scan, estimate, settings
   ui/                     Shell (bottom bar or side rail), shared widgets, formatting
 ```
@@ -74,6 +74,7 @@ flutter pub get
 flutter run                 # a connected phone or emulator
 flutter run -d chrome       # the web app (no scanning or notifications)
 flutter test                # logic and widget tests
+flutter test integration_test   # on an Android emulator: reminder buttons end to end
 ```
 
 Release builds for the web go to Cloudflare Pages:

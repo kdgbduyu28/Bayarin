@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'logic/reminders.dart';
 import 'screens/bill_detail.dart';
 import 'screens/bill_form.dart';
 import 'screens/calendar.dart';
@@ -14,9 +15,12 @@ import 'screens/renewals.dart';
 import 'screens/scan.dart';
 import 'screens/settings.dart';
 import 'screens/year.dart';
+import 'services/isolate_link_stub.dart' if (dart.library.io) 'services/isolate_link_io.dart';
 import 'services/notifications.dart';
+import 'services/reminder_actions.dart';
 import 'state/store.dart';
 import 'ui/shell.dart';
+import 'ui/widgets.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
@@ -107,35 +111,85 @@ class _BayarinAppState extends ConsumerState<BayarinApp> with WidgetsBindingObse
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reschedule());
+    if (Notifications.supported) {
+      Notifications.onOpen = _openReminder;
+      listenForReminders(onAction: _onReminderAction, onDataChanged: _refresh);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _reschedule();
+      Notifications.openFromLaunch();
+    });
   }
 
   @override
   void dispose() {
+    if (Notifications.supported) {
+      Notifications.onOpen = null;
+      stopListeningForReminders();
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) ref.read(todayProvider.notifier).refresh();
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  /// Rereads the data first, since a new day makes the store save.
+  Future<void> _refresh() async {
+    if (Notifications.supported) await refreshFromDisk(ProviderScope.containerOf(context, listen: false));
+    if (mounted) ref.read(todayProvider.notifier).refresh();
+  }
+
+  void _openReminder(ReminderPayload p) {
+    final data = ref.read(storeProvider);
+    final target = p.target;
+    if (target != null && data.bill(target.billId) != null) router.push('/bill/${target.billId}');
+    if (p.renewalId != null && data.renewal(p.renewalId!) != null) router.push('/renewal/${p.renewalId}');
+  }
+
+  /// A reminder's button was tapped while the app is running.
+  Future<void> _onReminderAction(String action, String payload) async {
+    final result = await performReminderAction(ProviderScope.containerOf(context, listen: false), action, payload);
+    if (result == null || !mounted) return;
+    final t = ref.read(trProvider);
+    // Inactive is the app showing behind the notification shade.
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final onScreen = lifecycle == null || lifecycle == AppLifecycleState.resumed || lifecycle == AppLifecycleState.inactive;
+    final rootContext = _rootKey.currentContext;
+    if (!onScreen || rootContext == null || !rootContext.mounted) {
+      await Notifications.confirm(result, t);
+      return;
+    }
+    final payment = result.payment;
+    toast(
+      rootContext,
+      result.message(t),
+      action: payment == null
+          ? null
+          : SnackBarAction(
+              label: t('Undo', 'Ibalik'),
+              onPressed: () => ref.read(storeProvider.notifier).deletePayment(payment.id),
+            ),
+    );
   }
 
   Future<void> _reschedule() async {
     if (!Notifications.supported) return;
-    final settings = ref.read(settingsProvider);
-    final ledger = ref.read(ledgerProvider);
-    if (ledger.data.isEmpty) return;
-    if (!settings.askedNotifications) {
+    if (ref.read(storeProvider).isEmpty) return;
+    if (!ref.read(settingsProvider).askedNotifications) {
       ref.read(settingsProvider.notifier).update((s) => s.copyWith(askedNotifications: true));
       await Notifications.requestPermission();
+      if (!mounted) return;
     }
-    await Notifications.reschedule(ledger, ref.read(settingsProvider));
+    await Notifications.reschedule(ref.read(ledgerProvider), ref.read(settingsProvider), ref.read(snoozesProvider));
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen(ledgerProvider, (_, _) => _reschedule());
+    ref.listen(snoozesProvider, (_, _) => _reschedule());
     ref.listen(settingsProvider.select((s) => (s.reminderHour, s.filipino)), (_, _) => _reschedule());
     final settings = ref.watch(settingsProvider);
     return MaterialApp.router(
