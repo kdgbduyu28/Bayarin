@@ -89,12 +89,14 @@ Future<ReminderResult?> performReminderAction(ProviderContainer container, Strin
 /// Where Android and iOS deliver a tap on a reminder's button: a separate
 /// isolate, started for it when the app is closed.
 @pragma('vm:entry-point')
-void onReminderAction(NotificationResponse response) => handleReminderAction(response);
+void onReminderAction(NotificationResponse response) {
+  WidgetsFlutterBinding.ensureInitialized();
+  prepareBackgroundIsolate();
+  handleReminderAction(response);
+}
 
 /// [onReminderAction], as something tests can wait for.
 Future<void> handleReminderAction(NotificationResponse response) async {
-  WidgetsFlutterBinding.ensureInitialized();
-  prepareBackgroundIsolate();
   final action = response.actionId;
   final payload = response.payload;
   if (action == null || payload == null) return;
