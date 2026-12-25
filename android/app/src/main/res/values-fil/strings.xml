@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android shows by itself. The rest follows the app's own language setting. -->
+<resources>
+    <string name="widget_name">Due ngayong linggo</string>
+    <string name="widget_description">Mga lampas na at due sa susunod na 7 araw</string>
+    <string name="widget_open_app">Buksan ang Bayarin para makita ang mga due</string>
+</resources>

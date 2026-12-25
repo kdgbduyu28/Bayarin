@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#0F766E</color>
+    <!-- The home-screen widget. -->
+    <color name="widget_background">#F4FBF8</color>
+    <color name="widget_text">#161D1B</color>
+    <color name="widget_text_secondary">#3F4946</color>
+    <color name="widget_accent">#00594F</color>
+    <color name="widget_late">#BA1A1A</color>
 </resources>
