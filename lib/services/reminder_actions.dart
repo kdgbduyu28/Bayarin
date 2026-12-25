@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../logic/reminders.dart';
 import '../models/models.dart';
 import '../state/store.dart';
+import 'home_widget.dart';
 import 'isolate_link_stub.dart' if (dart.library.io) 'isolate_link_io.dart';
 import 'notifications.dart';
 import 'serial.dart';
@@ -81,6 +82,7 @@ Future<ReminderResult?> performReminderAction(ProviderContainer container, Strin
         final after = container.read(ledgerProvider);
         result = ReminderResult(ReminderOutcome.paid, target, billName: name, payment: after.paymentFor(cycle.bill, cycle.cycle));
       }
+      await HomeWidget.update(container.read(prefsProvider), container.read(storeProvider), container.read(settingsProvider));
       await Notifications.reschedule(
           container.read(ledgerProvider), container.read(settingsProvider), container.read(snoozesProvider));
       return result;

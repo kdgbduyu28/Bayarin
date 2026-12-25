@@ -204,6 +204,7 @@ class Settings {
     this.monthlyBudget,
     this.lastBackup,
     this.backupSnoozedUntil,
+    this.widgetHidesAmounts = false,
   });
 
   final ThemeMode theme;
@@ -222,6 +223,9 @@ class Settings {
   /// "Later" on the backup nudge hides it until this date.
   final DateTime? backupSnoozedUntil;
 
+  /// Other people can see a home screen, so the widget can leave amounts out.
+  final bool widgetHidesAmounts;
+
   Settings copyWith({
     ThemeMode? theme,
     bool? filipino,
@@ -231,6 +235,7 @@ class Settings {
     double? Function()? monthlyBudget,
     DateTime? Function()? lastBackup,
     DateTime? Function()? backupSnoozedUntil,
+    bool? widgetHidesAmounts,
   }) =>
       Settings(
         theme: theme ?? this.theme,
@@ -241,6 +246,7 @@ class Settings {
         monthlyBudget: monthlyBudget != null ? monthlyBudget() : this.monthlyBudget,
         lastBackup: lastBackup != null ? lastBackup() : this.lastBackup,
         backupSnoozedUntil: backupSnoozedUntil != null ? backupSnoozedUntil() : this.backupSnoozedUntil,
+        widgetHidesAmounts: widgetHidesAmounts ?? this.widgetHidesAmounts,
       );
 
   Map<String, dynamic> toJson() => {
@@ -252,6 +258,7 @@ class Settings {
         'monthlyBudget': monthlyBudget,
         'lastBackup': lastBackup == null ? null : isoDate(lastBackup!),
         'backupSnoozedUntil': backupSnoozedUntil == null ? null : isoDate(backupSnoozedUntil!),
+        'widgetHidesAmounts': widgetHidesAmounts,
       };
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -263,6 +270,7 @@ class Settings {
         monthlyBudget: (j['monthlyBudget'] as num?)?.toDouble(),
         lastBackup: j['lastBackup'] == null ? null : parseIsoDate(j['lastBackup'] as String),
         backupSnoozedUntil: j['backupSnoozedUntil'] == null ? null : parseIsoDate(j['backupSnoozedUntil'] as String),
+        widgetHidesAmounts: j['widgetHidesAmounts'] as bool? ?? false,
       );
 }
 
