@@ -4,6 +4,7 @@ import 'package:bayarin/app.dart';
 import 'package:bayarin/logic/reminders.dart';
 import 'package:bayarin/logic/schedule.dart';
 import 'package:bayarin/models/models.dart';
+import 'package:bayarin/services/home_widget.dart';
 import 'package:bayarin/services/notifications.dart';
 import 'package:bayarin/services/reminder_actions.dart';
 import 'package:bayarin/state/store.dart';
@@ -16,7 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Runs on a real Android, with the real notifications plugin and storage. The
 /// one thing it does not do is press the button in the notification shade: it
-/// calls the handler the plugin would call.
+/// calls the handler the plugin would call. The home-screen widget is drawn by
+/// its real native code, but not placed on a launcher.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -78,6 +80,31 @@ void main() {
     expect(savedPayments(), hasLength(1));
     expect(savedPayments().single.cycle, due);
     expect(savedPayments().single.amount, 1000);
+    expect(await HomeWidget.render(width: 320, height: 300), contains('All paid'));
+  });
+
+  testWidgets('the home-screen widget draws what was saved', (tester) async {
+    Future<List<String>> draw(List<Bill> bills, {bool hide = false, int width = 320, int height = 300}) async {
+      await HomeWidget.update(prefs, AppData(bills: bills), Settings(widgetHidesAmounts: hide));
+      return HomeWidget.render(width: width, height: height);
+    }
+
+    // Nothing saved yet.
+    expect(await HomeWidget.render(width: 320, height: 300), contains('Open Bayarin to see what is due'));
+
+    expect(await draw([bill]), containsAll(['Due this week', '₱1,000', '1 bill', 'PLDT', '₱1,000.00']));
+    final hidden = await draw([bill], hide: true);
+    expect(hidden, contains('PLDT'));
+    expect(hidden.join(), isNot(contains('₱')));
+
+    // A small one puts the amount under the name; the smallest has only the total.
+    expect(await draw([bill], width: 150, height: 220), contains(startsWith('₱1,000.00 · ')));
+    expect(await draw([bill], width: 110, height: 110), contains('₱1,000'));
+
+    final many = [
+      for (var i = 0; i < 12; i++) Bill(id: 'b$i', name: 'Bill $i', category: BillCategory.other, firstDue: due, amount: 100),
+    ];
+    expect(await draw(many), contains(matches(r'^\+\d+ more$')));
   });
 
   testWidgets('Mark paid with the app open updates the screen, with Undo', (tester) async {
