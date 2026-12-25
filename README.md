@@ -18,6 +18,7 @@ Built with Flutter for Android, iOS and the web. Data stays on the device: there
 - **Bill scanning.** Take a photo and Bayarin reads the total amount due, due date, kWh used, billing period and account number with on-device OCR (Google ML Kit). It is tuned for Meralco, with fallbacks for Maynilad, Manila Water, PLDT, Converge, Globe, SSS, PhilHealth, Pag-IBIG and the major credit cards. You review what it read before anything is saved, and the photo is kept with that cycle.
 - **Electricity estimate.** Turns kWh into pesos using Meralco's published typical bills, or any utility's DOE residential rate, both from [Presyo](https://presyo.pages.dev).
 - **Reminders.** Local notifications on Android and iOS, scheduled on the phone so they fire with the app closed: a few days before, on the due date, and a "still unpaid?" nudge the day after. Each has "Mark paid" and "Remind me tomorrow" buttons that work without opening the app. Browsers cannot do this, so the web app exports an `.ics` calendar file with recurring events and alerts instead.
+- **Home-screen widget (Android).** Overdue bills and what is due in the next 7 days, with the total; estimates are marked with `~`. Tap a bill to open it. Amounts can be hidden in Settings, since others can see a home screen. New: it has not been tried on a real phone yet.
 - **Renewals.** Passport, license, LTO registration, PRC, NBI, insurance and business permits. For cars and motorcycles it works out the deadline from the plate's last two digits (LTO's renewal schedule). "I renewed it" moves the expiry forward by the document's usual validity.
 - **Auto-debit.** Bills charged automatically are marked paid on their due date.
 - **History.** Monthly spending chart, breakdown by category, and a per-bill chart with kWh. A "What changed" card calls out bills well above or below their usual amount.
@@ -40,6 +41,7 @@ Built with Flutter for Android, iOS and the web. Data stays on the device: there
 | OCR | google_mlkit_text_recognition, on device |
 | Reminders | flutter_local_notifications, `.ics` export on the web |
 | Charts | fl_chart |
+| Home-screen widget | Kotlin, `RemoteViews`, no plugin |
 
 ## Code layout
 
@@ -51,6 +53,7 @@ lib/
     bill_parser.dart      Reads amounts, dates, kWh and account numbers out of OCR text
     ics.dart              iCalendar export (RRULE, VALARM, line folding)
     reminders.dart        Which notifications to schedule, and when
+    widget_snapshot.dart  What the Android widget shows, a day at a time
     insights.dart         Bills that came in well off their usual amount
     csv.dart, backup.dart Payments CSV export, when to suggest a backup
     calendar.dart         What falls on each day of a month
@@ -58,12 +61,15 @@ lib/
     lto.dart              LTO plate-ending renewal schedule
     power.dart            Meralco and DOE rate estimates
   state/store.dart        Riverpod store, settings, English/Filipino strings
-  services/               Notifications and their buttons, scanner, Presyo fetch, file save/pick
+  services/               Notifications and their buttons, home-screen widget, scanner, Presyo fetch, file save/pick
   screens/                Home, bills, bill detail/form, renewals, history, year, calendar, scan, estimate, settings
   ui/                     Shell (bottom bar or side rail), shared widgets, formatting
+android/app/src/main/kotlin/  DueWidget draws the snapshot; the provider and application class say when
 ```
 
 A bill's schedule is its first due date plus an interval in months. Payments and statements attach to a scheduled cycle, so a Meralco bill whose printed due date drifts a few days still lands on the right month.
+
+The widget never starts Flutter. Every change to the bills saves a worded snapshot of the next 30 days; native code picks the current day in Manila time and redraws when the snapshot changes, just after midnight, and after a reboot or a clock or time-zone change. If the app has not been opened for 30 days, the widget asks for that instead of guessing. It follows the phone's light or dark mode, not the theme picked in the app.
 
 Scanning rebuilds rows from ML Kit's line boxes before parsing, because bills print labels and amounts in separate columns that OCR reads as separate blocks.
 
@@ -74,7 +80,7 @@ flutter pub get
 flutter run                 # a connected phone or emulator
 flutter run -d chrome       # the web app (no scanning or notifications)
 flutter test                # logic and widget tests
-flutter test integration_test   # on an Android emulator: reminder buttons end to end
+flutter test integration_test   # on an Android emulator: reminder buttons, and drawing the widget
 ```
 
 Release builds for the web go to Cloudflare Pages:

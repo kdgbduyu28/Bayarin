@@ -30,13 +30,14 @@ as well as the phone.
 9. **Find a bill.** Search the Bills tab by name or account number, and filter by category.
 10. **Notification actions.** "Mark paid" and "Remind me tomorrow" straight from a bill reminder, with
     the app open or closed, and tapping a reminder opens what it is about. Not yet tried on a phone.
+11. **Android home-screen widget.** Overdue bills and what is due in the next 7 days, with the total,
+    in a small or a wide size. Tapping a bill opens it, and Settings can hide the amounts. Not yet
+    tried on a real phone: placing it, resizing it, the midnight change and TalkBack need a look.
 
 Features 6 to 9 were written while builds and tests were on hold, so they still need a
 `flutter analyze`, a `flutter test` run and a look on the web app.
 
 ## Later
 
-- **Android home-screen widget** with what is due this week. Needs native widget code and testing
-  on a real phone.
 - **Scanner flows.** Scan several bills in a row, crop before reading, and tuning from real photos.
   The ML Kit scanner has not been tried on a phone yet, so this waits for that.
