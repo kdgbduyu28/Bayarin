@@ -10,6 +10,7 @@ import '../models/models.dart';
 import '../services/backup.dart';
 import '../services/calendar_export.dart';
 import '../services/files.dart';
+import '../services/home_widget.dart';
 import '../services/notifications.dart';
 import '../state/sample_data.dart';
 import '../state/store.dart';
@@ -132,6 +133,19 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ]),
             ),
+            if (HomeWidget.supported) ...[
+              SectionHeader(t('Home screen widget', 'Widget sa home screen')),
+              Card(
+                child: SwitchListTile(
+                  secondary: const Icon(Icons.visibility_off_outlined),
+                  title: Text(t('Hide amounts on the widget', 'Itago ang mga halaga sa widget')),
+                  subtitle: Text(t('Shows only names and due dates, since others can see your home screen',
+                      'Pangalan at due date lang ang lalabas, dahil nakikita ng iba ang home screen mo')),
+                  value: s.widgetHidesAmounts,
+                  onChanged: (v) => update((x) => x.copyWith(widgetHidesAmounts: v)),
+                ),
+              ),
+            ],
             SectionHeader(t('Your data', 'Ang iyong data')),
             Card(
               child: Column(children: [

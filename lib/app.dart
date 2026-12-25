@@ -15,6 +15,7 @@ import 'screens/renewals.dart';
 import 'screens/scan.dart';
 import 'screens/settings.dart';
 import 'screens/year.dart';
+import 'services/home_widget.dart';
 import 'services/isolate_link_stub.dart' if (dart.library.io) 'services/isolate_link_io.dart';
 import 'services/notifications.dart';
 import 'services/reminder_actions.dart';
@@ -117,7 +118,9 @@ class _BayarinAppState extends ConsumerState<BayarinApp> with WidgetsBindingObse
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _reschedule();
+      _updateWidget();
       Notifications.openFromLaunch();
+      HomeWidget.listen(_openBill);
     });
   }
 
@@ -127,6 +130,7 @@ class _BayarinAppState extends ConsumerState<BayarinApp> with WidgetsBindingObse
       Notifications.onOpen = null;
       stopListeningForReminders();
     }
+    HomeWidget.stopListening();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -142,10 +146,14 @@ class _BayarinAppState extends ConsumerState<BayarinApp> with WidgetsBindingObse
     if (mounted) ref.read(todayProvider.notifier).refresh();
   }
 
+  void _openBill(String id) {
+    if (mounted && ref.read(storeProvider).bill(id) != null) router.push('/bill/$id');
+  }
+
   void _openReminder(ReminderPayload p) {
     final data = ref.read(storeProvider);
     final target = p.target;
-    if (target != null && data.bill(target.billId) != null) router.push('/bill/${target.billId}');
+    if (target != null) _openBill(target.billId);
     if (p.renewalId != null && data.renewal(p.renewalId!) != null) router.push('/renewal/${p.renewalId}');
   }
 
@@ -186,9 +194,15 @@ class _BayarinAppState extends ConsumerState<BayarinApp> with WidgetsBindingObse
     await Notifications.reschedule(ref.read(ledgerProvider), ref.read(settingsProvider), ref.read(snoozesProvider));
   }
 
+  void _updateWidget() => HomeWidget.update(ref.read(prefsProvider), ref.read(storeProvider), ref.read(settingsProvider));
+
   @override
   Widget build(BuildContext context) {
-    ref.listen(ledgerProvider, (_, _) => _reschedule());
+    ref.listen(ledgerProvider, (_, _) {
+      _reschedule();
+      _updateWidget();
+    });
+    ref.listen(settingsProvider.select((s) => (s.filipino, s.widgetHidesAmounts)), (_, _) => _updateWidget());
     ref.listen(snoozesProvider, (_, _) => _reschedule());
     ref.listen(settingsProvider.select((s) => (s.reminderHour, s.filipino)), (_, _) => _reschedule());
     final settings = ref.watch(settingsProvider);

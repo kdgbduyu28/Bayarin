@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The home-screen widget in dark mode. -->
+    <color name="widget_background">#1A211F</color>
+    <color name="widget_text">#DDE4E1</color>
+    <color name="widget_text_secondary">#BEC9C5</color>
+    <color name="widget_accent">#82D5C8</color>
+    <color name="widget_late">#FFB4AB</color>
+</resources>

@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:bayarin/logic/reminders.dart';
+import 'package:bayarin/logic/widget_snapshot.dart';
 import 'package:bayarin/models/models.dart';
+import 'package:bayarin/services/home_widget.dart';
 import 'package:bayarin/services/notifications.dart';
 import 'package:bayarin/services/reminder_actions.dart';
 import 'package:bayarin/state/store.dart';
@@ -158,6 +160,10 @@ void main() {
     );
     await handleReminderAction(response);
     await handleReminderAction(response);
-    expect(_saved(await SharedPreferences.getInstance()).payments.single.cycle, today);
+    final prefs = await SharedPreferences.getInstance();
+    expect(_saved(prefs).payments.single.cycle, today);
+    // The home-screen widget hears about it too.
+    final widget = jsonDecode(prefs.getString(HomeWidget.snapshotKey)!) as Map<String, dynamic>;
+    expect(((widget['days'] as Map)[isoDate(manilaDate(DateTime.now()))] as Map)['headline'], 'All paid');
   });
 }

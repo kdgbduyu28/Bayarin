@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:bayarin/app.dart';
 import 'package:bayarin/models/models.dart';
+import 'package:bayarin/services/home_widget.dart';
 import 'package:bayarin/services/notifications.dart';
 import 'package:bayarin/state/sample_data.dart';
 import 'package:bayarin/state/store.dart';
@@ -123,6 +124,26 @@ void main() {
     container.read(settingsProvider.notifier).update((s) => s.copyWith(monthlyBudget: () => null));
     await tester.pumpAndSettle();
     expect(find.textContaining('budget'), findsNothing);
+  });
+
+  testWidgets('the home-screen widget snapshot follows the bills and the hide-amounts setting', (tester) async {
+    final container = await pumpApp(tester);
+    String snapshot() => container.read(prefsProvider).getString(HomeWidget.snapshotKey)!;
+    expect(snapshot(), contains('No bills yet'));
+
+    container.read(storeProvider.notifier).replaceAll(sampleData(DateTime.now()));
+    await tester.pumpAndSettle();
+    expect(snapshot(), contains('₱'));
+
+    router.push('/settings');
+    await tester.pumpAndSettle();
+    final hide = find.text('Hide amounts on the widget');
+    await tester.scrollUntilVisible(hide, 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(hide);
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).widgetHidesAmounts, isTrue);
+    expect(Settings.fromJson(container.read(settingsProvider).toJson()).widgetHidesAmounts, isTrue);
+    expect(snapshot(), isNot(contains('₱')));
   });
 
   testWidgets('Filipino and the wide layout', (tester) async {

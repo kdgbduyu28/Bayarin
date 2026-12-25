@@ -1,7 +1,8 @@
 name: Android E2E
 
 # Runs integration_test/ on an Android emulator: the reminder buttons with the real
-# notifications plugin and storage. Debug build, no secrets.
+# notifications plugin and storage, and the home-screen widget's native drawing (not on a
+# launcher). Debug build, no secrets.
 # Free: GitHub Actions minutes are unlimited for public repositories.
 on:
   workflow_dispatch:

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android shows by itself. The rest follows the app's own language setting. -->
+<resources>
+    <string name="widget_name">Due this week</string>
+    <string name="widget_description">Overdue bills and what is due in the next 7 days</string>
+    <string name="widget_open_app">Open Bayarin to see what is due</string>
+</resources>
